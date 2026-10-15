@@ -28,4 +28,6 @@ SCC provider 需手动选择，切换可能关闭当前解决方案，请先保�
 
 本机 Release 构建0警告0错误，86项隔离 SVN/集成检查通过，包括中文路径、提交范围、移动/复制、撤销副本、冲突、真实中文密码认证及取消。产物在 releases/v0.10.2。该版认证使用直接字节管道，避免Framework自动stdin写入器的编码标记，包含UTF-8 BOM宿主条件回归。
 
-VS2026 实际验证窗口、状态、Diff、单文件提交和 provider 切换，详见 docs/ide-acceptance.md。VS2022安装、完整右键/图标及所有操作界面、主题/DPI矩阵尚未验收，因此保持预发布。CI已配置VS2022与VS2026构建，配置存在不代表运行通过。后续兼容版本仍需实际验证。
+VS2022与VS2026的CI构建及各86项检查均已通过，详见[运行结果](https://github.com/haoq3334/ModernSVN/actions/runs/38721817901)及docs/ci-results.md。英文runner使用一次性UTF-8 SVN进程清单，工具条件不可省略。
+
+VS2026 实际验证窗口、状态、Diff、单文件提交和 provider 切换，详见 docs/ide-acceptance.md。VS2022安装、完整右键/图标及所有操作界面、主题/DPI矩阵尚未验收，因此保持预发布。后续兼容版本仍需实际验证。
