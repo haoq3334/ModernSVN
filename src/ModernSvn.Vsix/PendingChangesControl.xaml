@@ -1,5 +1,7 @@
 <UserControl x:Class="ModernSvn.Vsix.PendingChangesControl" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vs="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
  Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}" Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}" MinWidth="300" MinHeight="240" AutomationProperties.Name="ModernSVN 待处理更改">
+  <UserControl.InputBindings><KeyBinding Gesture="Alt+R" Command="ApplicationCommands.Refresh"/></UserControl.InputBindings>
+  <UserControl.CommandBindings><CommandBinding Command="ApplicationCommands.Refresh" Executed="Refresh_Click"/></UserControl.CommandBindings>
   <UserControl.Resources>
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"/>
@@ -25,16 +27,39 @@
       </Trigger></Style.Triggers>
     </Style>
   </UserControl.Resources>
-  <ScrollViewer Margin="12" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" CanContentScroll="False" AutomationProperties.Name="待处理更改工作区">
-  <Grid MinWidth="650" MinHeight="560" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <TextBlock Text="Pending Changes" FontSize="20" Margin="0,0,0,12" />
-    <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <TextBox x:Name="PathInput" MinWidth="200" Margin="0,0,8,0" AutomationProperties.Name="工作副本或解决方案目录" ToolTip="输入工作副本内的本地目录；默认使用当前解决方案目录。" />
-      <Button x:Name="RefreshButton" Grid.Column="1" Content="刷新(_R)" Click="Refresh_Click" Padding="12,4" IsDefault="True" ToolTip="刷新本地状态（Alt+R）；刷新不提交更改。" />
-      <Button x:Name="CancelButton" Grid.Column="2" Content="取消" Click="Cancel_Click" Padding="12,4" Margin="8,0,0,0" IsEnabled="False" />
-    </Grid>
-    <TextBlock x:Name="RootLabel" Grid.Row="2" Margin="0,10" TextWrapping="Wrap" Text="输入目录，或打开解决方案后从菜单重新打开此窗口。" />
-    <DataGrid x:Name="StatusGrid" Grid.Row="3" MinHeight="170" AutoGenerateColumns="False" CanUserAddRows="False" EnableRowVirtualization="True" AutomationProperties.Name="SVN 本地状态列表">
+  <Grid Margin="6">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <WrapPanel Margin="0,0,0,6">
+      <Button x:Name="CommitButton" Content="提交(_C)…" Click="Commit_Click" Padding="10,3" Margin="0,0,6,0" IsEnabled="False" ToolTip="提交勾选项（Alt+C）；先预览实际范围并确认。"/>
+      <Button x:Name="RefreshButton" Click="Refresh_Click" Padding="7,4" IsDefault="True" ToolTip="刷新本地状态" AutomationProperties.Name="刷新本地状态"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;"/></Button>
+      <Button x:Name="CancelButton" Click="Cancel_Click" Padding="7,4" Margin="3,0,6,0" IsEnabled="False" ToolTip="取消当前操作" AutomationProperties.Name="取消当前操作"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE711;"/></Button>
+      <StackPanel x:Name="ActionsPanel" Orientation="Horizontal" IsEnabled="False">
+        <Button Click="Update_Click" Padding="7,4" ToolTip="更新整个工作副本到 HEAD…" AutomationProperties.Name="更新工作副本"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE896;"/></Button>
+        <Button Click="Diff_Click" Padding="7,4" Margin="3,0,3,0" ToolTip="查看勾选项或当前行差异" AutomationProperties.Name="查看差异"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;"/></Button>
+        <Menu Background="Transparent" Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}" VerticalAlignment="Center">
+          <MenuItem Header="勾选项">
+            <MenuItem Header="添加到版本管理…" Click="Add_Click"/>
+            <MenuItem Header="标记删除（保留本地）…" Click="Delete_Click"/>
+            <MenuItem Header="撤销修改（先备份）…" Click="Revert_Click"/>
+            <MenuItem Header="标记已解决…" Click="Resolve_Click"/>
+            <Separator/>
+            <MenuItem Header="启用 SVN 状态图标…" Click="EnableProvider_Click"/>
+          </MenuItem>
+        </Menu>
+      </StackPanel>
+      <Button Click="Settings_Click" Padding="7,4" Margin="6,0,0,0" ToolTip="设置与会话认证…" AutomationProperties.Name="设置与会话认证"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;"/></Button>
+    </WrapPanel>
+    <TextBox x:Name="PathInput" Grid.Row="1" Margin="0,0,0,6" AutomationProperties.Name="工作副本或解决方案目录" ToolTip="输入工作副本内的本地目录后刷新。"/>
+    <StackPanel Grid.Row="2" Margin="0,0,0,6">
+      <TextBlock Text="提交说明" Margin="0,0,0,3"/>
+      <TextBox x:Name="CommitMessage" AcceptsReturn="True" Height="52" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="提交说明" ToolTip="先保存编辑器文件；提交前会显示实际范围。"/>
+    </StackPanel>
+    <TextBlock x:Name="RootLabel" Grid.Row="3" Margin="0,0,0,5" TextTrimming="CharacterEllipsis" Text="输入目录后刷新。右键记录可操作当前项；勾选用于批量操作。" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+    <DataGrid x:Name="StatusGrid" Grid.Row="4" LoadingRow="StatusGrid_LoadingRow" AutoGenerateColumns="False" CanUserAddRows="False" EnableRowVirtualization="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="SVN 本地状态列表">
+      <DataGrid.RowStyle><Style TargetType="DataGridRow">
+        <Setter Property="ToolTip" Value="{Binding Path}"/>
+        <EventSetter Event="ContextMenuOpening" Handler="Row_ContextMenuOpening"/>
+      </Style></DataGrid.RowStyle>
       <DataGrid.Columns>
         <DataGridTemplateColumn Header="选择"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Path, StringFormat=选择操作目标：{0}}" ToolTip="选择此项作为添加、删除、撤销、差异或提交的操作目标；空格键切换。"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
         <DataGridTextColumn Header="文件 / 目录" Binding="{Binding Path}" Width="*" MinWidth="220" IsReadOnly="True"/>
@@ -46,22 +71,6 @@
         <DataGridTextColumn Header="版本" Binding="{Binding Revision}" Width="75" IsReadOnly="True"/>
       </DataGrid.Columns>
     </DataGrid>
-    <StackPanel Grid.Row="4" Margin="0,10,0,0">
-      <WrapPanel x:Name="ActionsPanel" Margin="0,0,0,8" IsEnabled="False">
-        <Button Content="更新工作副本…" Click="Update_Click" Padding="10,4"/>
-        <Button Content="添加…" Click="Add_Click" Padding="10,4" Margin="6,0,0,0"/>
-        <Button Content="标记删除…" Click="Delete_Click" Padding="10,4" Margin="6,0,0,0"/>
-        <Button Content="撤销修改…" Click="Revert_Click" Padding="10,4" Margin="6,0,0,0"/>
-        <Button Content="查看差异" Click="Diff_Click" Padding="10,4" Margin="6,0,0,0"/>
-        <Button Content="标记已解决…" Click="Resolve_Click" Padding="10,4" Margin="6,0,0,0"/>
-        <Button Content="启用 SVN 状态图标" Click="EnableProvider_Click" Padding="10,4" Margin="6,0,0,0"/>
-      </WrapPanel>
-      <Button Content="设置与会话认证…" Click="Settings_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,0,0,8"/>
-      <TextBlock Text="提交说明（目录会展开变化范围；请先保存编辑器文件）" TextWrapping="Wrap"/>
-      <TextBox x:Name="CommitMessage" AcceptsReturn="True" Height="65" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="提交说明"/>
-      <Button x:Name="CommitButton" Content="提交所选项(_C)…" Click="Commit_Click" HorizontalAlignment="Right" Padding="12,5" Margin="0,6,0,0" IsEnabled="False" ToolTip="Alt+C；先查看实际范围并确认，再执行提交。"/>
-    </StackPanel>
-    <TextBox x:Name="Message" Grid.Row="5" Margin="0,10,0,0" TextWrapping="Wrap" IsReadOnly="True" MaxHeight="100" VerticalScrollBarVisibility="Auto" Text="保存编辑器文件后刷新，再勾选需要提交的文件。" AutomationProperties.Name="操作结果" />
+    <TextBox x:Name="Message" Grid.Row="5" Margin="0,6,0,0" TextWrapping="Wrap" IsReadOnly="True" MaxHeight="64" VerticalScrollBarVisibility="Auto" Text="右键操作当前记录；勾选后使用工具栏批量操作。" AutomationProperties.Name="操作结果"/>
   </Grid>
-  </ScrollViewer>
 </UserControl>

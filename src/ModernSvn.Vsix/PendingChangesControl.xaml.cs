@@ -87,6 +87,12 @@ namespace ModernSvn.Vsix
             var paths = SelectedPaths();
             if (paths.Length == 0 && StatusGrid.SelectedItem is StatusEntry entry) paths = new[] { entry.Path };
             if (paths.Length == 0) { Message.Text = "请勾选目标或选中一行。"; return; }
+            await ShowDiffAsync(paths);
+        }
+
+        private async Task ShowDiffAsync(string[] paths)
+        {
+            if (committing || refresh != null || currentCopy == null) return;
             var root = currentCopy.Root;
             var readEpoch = contextEpoch;
             committing = true;
