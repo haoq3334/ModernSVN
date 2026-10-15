@@ -22,6 +22,8 @@ namespace ModernSvn.Core
         public bool Copied { get; set; }
         public bool Switched { get; set; }
         public bool Moved { get; set; }
+        public string MovedFrom { get; set; }
+        public string MovedTo { get; set; }
     }
 
     public sealed class WorkingCopy
@@ -39,6 +41,8 @@ namespace ModernSvn.Core
         Task<string> DeleteAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
         Task<string> RevertAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
         Task<string> DiffAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
+        Task<CommitPlan> PrepareCommitAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
+        Task<string> ResolveAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
     }
 
     public sealed partial class SvnClient : ISvnClient
@@ -95,7 +99,8 @@ namespace ModernSvn.Core
                     Properties = (string)s.Attribute("props"), Revision = (string)s.Attribute("revision"),
                     TreeConflicted = (string)s.Attribute("tree-conflicted") == "true",
                     Copied = (string)s.Attribute("copied") == "true", Switched = (string)s.Attribute("switched") == "true",
-                    Moved = s.Attribute("moved-from") != null || s.Attribute("moved-to") != null
+                    Moved = s.Attribute("moved-from") != null || s.Attribute("moved-to") != null,
+                    MovedFrom = (string)s.Attribute("moved-from"), MovedTo = (string)s.Attribute("moved-to")
                 };
             }).ToArray();
         }
@@ -115,31 +120,17 @@ namespace ModernSvn.Core
             return result.Append('\\', slashes * 2).Append('"').ToString();
         }
 
-        public async Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken token)
+        public Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken token)
+            => CommitAsync(root, paths, message, token, null);
+
+        public async Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken token, IReadOnlyList<string> confirmedTargets)
         {
             if (string.IsNullOrWhiteSpace(message)) throw new ArgumentException("请填写提交说明。");
             if (paths == null || paths.Count == 0) throw new ArgumentException("请勾选需要提交的文件。");
-            root = System.IO.Path.GetFullPath(root).TrimEnd('\\', '/');
-            var targets = paths.Select(System.IO.Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            if (targets.Any(p => !p.StartsWith(root + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException("提交目标必须位于当前工作副本内，不能提交工作副本根目录。");
-            var current = await ReadAsync(root, token).ConfigureAwait(false);
-            if (!string.Equals(current.Root.TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("工作副本已变化，请刷新后重试。");
-            foreach (var target in targets)
-            {
-                var state = current.Entries.FirstOrDefault(e => string.Equals(
-                    System.IO.Path.GetFullPath(e.Path.Replace('/', System.IO.Path.DirectorySeparatorChar)), target, StringComparison.OrdinalIgnoreCase));
-                if (state == null || state.TreeConflicted || state.Copied || state.Moved || state.Switched || state.Properties == "conflicted" ||
-                    !(state.Item == "modified" || state.Item == "added" || state.Item == "deleted" || (state.Item == "normal" && state.Properties == "modified")))
-                    throw new InvalidOperationException("该项已变化或暂不支持提交（冲突、移动、复制、切换、未版本化或丢失）：" + target);
-                var info = ParseXml(await RunAsync("info", target, token).ConfigureAwait(false));
-                if ((string)info.Root.Element("entry")?.Attribute("kind") != "file")
-                    throw new InvalidOperationException("本阶段仅支持独立文件提交，目录及其递归内容需后续实现：" + target);
-                if (!string.Equals((string)info.Descendants("wcroot-abspath").FirstOrDefault(), current.Root.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals((string)info.Descendants("wcroot-abspath").FirstOrDefault(), current.Root, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("目标属于其他工作副本：" + target);
-            }
+            var plan = await PrepareCommitAsync(root, paths, token).ConfigureAwait(false);
+            var targets = plan.Targets.ToArray();
+            if (confirmedTargets != null && !targets.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).SequenceEqual(confirmedTargets.OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("实际提交范围与确认时不同，请重新查看并确认。");
             string targetArguments = string.Join(" ", targets.Select(p => QuoteArgument(p + "@")));
             if (targetArguments.Length > 28000) throw new ArgumentException("所选路径总长度过大，请拆成较小批次提交。");
             string messageFile = System.IO.Path.GetTempFileName();

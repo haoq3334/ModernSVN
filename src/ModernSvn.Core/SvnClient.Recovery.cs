@@ -53,8 +53,14 @@ namespace ModernSvn.Core
                 await RunAsync("info", target, token).ConfigureAwait(false);
                 if (!current.Entries.Any(x => Under(x.Path, target) && x.Item != "unversioned" && x.Item != "ignored"))
                     throw new InvalidOperationException("没有可撤销的受控修改：" + target);
-                if (current.Entries.Any(x => Under(x.Path, target) && (x.Moved || x.Item == "external")))
-                    throw new InvalidOperationException("移动或 external 范围暂需单独处理。");
+                if (current.Entries.Any(x => Under(x.Path, target) && x.Item == "external"))
+                    throw new InvalidOperationException("external 范围需单独处理。");
+                foreach (var state in current.Entries.Where(x => Under(x.Path, target) && x.Moved))
+                    foreach (var pair in new[] { state.MovedFrom, state.MovedTo }.Where(x => !string.IsNullOrEmpty(x)))
+                    {
+                        var other = FullPath(Path.IsPathRooted(pair) ? pair : Path.Combine(current.Root, pair));
+                        if (!targets.Any(p => Under(other, p))) throw new InvalidOperationException("撤销移动必须同时勾选移动双方：" + other);
+                    }
             }
             string snapshot = await CreateRecoveryAsync(root, targets, "revert", token).ConfigureAwait(false);
             try
@@ -62,6 +68,28 @@ namespace ModernSvn.Core
                 string result = await MutateAsync("revert --non-interactive --depth infinity -- " + TargetArguments(targets), token).ConfigureAwait(false);
                 return result + "\n恢复副本：" + snapshot + "\n文件原文位于 files；属性变化见 changes.patch，原始范围见 manifest.xml。";
             }
+            catch (Exception ex) { throw new InvalidOperationException(ex.Message + "\n恢复副本：" + snapshot, ex); }
+        }
+
+        public async Task<string> ResolveAsync(string root, IReadOnlyList<string> paths, CancellationToken token)
+        {
+            var targets = await ValidateTargetsAsync(root, paths, token).ConfigureAwait(false);
+            var current = await ReadRootAsync(root, token).ConfigureAwait(false);
+            foreach (var target in targets)
+            {
+                var state = current.Entries.FirstOrDefault(x => string.Equals(FullPath(x.Path), target, StringComparison.OrdinalIgnoreCase));
+                if (state == null || !(state.TreeConflicted || state.Item == "conflicted" || state.Properties == "conflicted"))
+                    throw new InvalidOperationException("所选项没有未解决冲突：" + target);
+                if (state.Item == "conflicted" && File.Exists(target))
+                {
+                    // Do not silently accept an untouched conflict-marker file.
+                    if (new FileInfo(target).Length > 16 * 1024 * 1024) throw new InvalidOperationException("冲突文件过大，请用外部 SVN 工具解决。");
+                    string text = File.ReadAllText(target);
+                    if (text.Contains("<<<<<<<") && text.Contains(">>>>>>>")) throw new InvalidOperationException("文件仍含冲突标记，请先编辑、保存并确认合并结果：" + target);
+                }
+            }
+            string snapshot = await CreateRecoveryAsync(root, targets, "resolve-working", token).ConfigureAwait(false);
+            try { return await MutateAsync("resolve --non-interactive --accept working --depth empty -- " + TargetArguments(targets), token).ConfigureAwait(false) + "\n恢复副本：" + snapshot; }
             catch (Exception ex) { throw new InvalidOperationException(ex.Message + "\n恢复副本：" + snapshot, ex); }
         }
     }

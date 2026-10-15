@@ -92,9 +92,9 @@ internal static class Program
             client.CommitAsync(wc, new[] { Path.Combine(wc, "added.txt") }, "scheduled deletion", CancellationToken.None).GetAwaiter().GetResult();
             Check(!client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Item == "deleted"), "scheduled file deletion committed");
             Run(svn, "add", "--", nested + "@");
-            Reject(() => client.CommitAsync(wc, new[] { nested }, "directory", CancellationToken.None).GetAwaiter().GetResult(), "directory commit rejected");
+            Check(client.PrepareCommitAsync(wc, new[] { nested }, CancellationToken.None).Result.Targets.Any(p => p.EndsWith("nested")), "directory addition is planned explicitly");
             Run(svn, "move", "--", tracked + "@", Path.Combine(wc, "moved.txt"));
-            Reject(() => client.CommitAsync(wc, new[] { Path.Combine(wc, "moved.txt") }, "move", CancellationToken.None).GetAwaiter().GetResult(), "moved target rejected");
+            Check(client.PrepareCommitAsync(wc, new[] { Path.Combine(wc, "moved.txt") }, CancellationToken.None).Result.Targets.Count == 2, "move plan includes both endpoints");
             Run(svn, "revert", "--depth", "infinity", "--", wc + "@");
             // A rejected repository hook must preserve pending edits and expose uncertainty.
             File.AppendAllText(tracked, "hook failure");

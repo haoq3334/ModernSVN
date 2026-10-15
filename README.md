@@ -1,5 +1,7 @@
 # ModernSVN 0.2 — 选择性 Commit 预览
 
+**0.7.0** 支持目录/复制/移动提交：确认前展示实际展开范围，执行前再检查。新增“标记已解决…”（手工编辑后保留 working）、移动双方撤销和 `%LOCALAPPDATA%/ModernSVN/Logs` 操作记录。[下载 0.7.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.7.0)。下方旧阶段限制由本条更新。
+
 **0.6.0** 新增“查看差异”：勾选或选中一行，打开只读统一差异（含属性）；未版本化文件为内容预览，二进制/过大文件显示提示。[下载 0.6.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.6.0)。
 
 **0.5.0** 新增“撤销修改…”：执行前默认在 `%LOCALAPPDATA%/ModernSVN/Recovery` 留存恢复副本；`files` 为原文、`changes.patch` 为文本/属性差异、`manifest.xml` 为范围。备份失败不撤销，恢复副本需自行保管、核对和手动恢复。[下载 0.5.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.5.0)。

@@ -13,7 +13,7 @@ namespace ModernSvn.Vsix
         private CancellationTokenSource refresh;
         private WorkingCopy currentCopy;
         private bool committing;
-        private readonly ISvnClient client = new SvnClient(Environment.GetEnvironmentVariable("MODERNSVN_SVN_EXE") ?? "svn.exe");
+        private readonly SvnClient client = new SvnClient(Environment.GetEnvironmentVariable("MODERNSVN_SVN_EXE") ?? "svn.exe");
         public PendingChangesControl() { InitializeComponent(); }
         public void Cancel() { refresh?.Cancel(); }
         private void Cancel_Click(object sender, RoutedEventArgs e) { Cancel(); }
@@ -27,8 +27,20 @@ namespace ModernSvn.Vsix
             if (paths.Length == 0 || string.IsNullOrWhiteSpace(CommitMessage.Text))
             { Message.Text = "请勾选文件并填写提交说明。"; return; }
             var message = CommitMessage.Text;
-            await RunWriteAsync("提交", string.Join("\n", paths) + "\n\n提交说明：\n" + message,
-                (root, token) => client.CommitAsync(root, paths, message, token), true);
+            var rootBeforePlan = currentCopy.Root;
+            CommitPlan plan;
+            committing = true; var preparation = new CancellationTokenSource(); refresh = preparation;
+            ActionsPanel.IsEnabled = false; CommitButton.IsEnabled = false; StatusGrid.IsEnabled = false; RefreshButton.IsEnabled = false; CancelButton.IsEnabled = true;
+            try { plan = await client.PrepareCommitAsync(rootBeforePlan, paths, preparation.Token); }
+            catch (Exception ex) { Message.Text = ex.Message; return; }
+            finally
+            {
+                refresh = null; preparation.Dispose(); committing = false;
+                ActionsPanel.IsEnabled = true; CommitButton.IsEnabled = true; StatusGrid.IsEnabled = true; RefreshButton.IsEnabled = true; CancelButton.IsEnabled = false;
+            }
+            await RunWriteAsync("提交", "目录递归变化以及所需新增父目录/移动另一端均已展开。以下为实际目标（未版本化项不会自动添加）：\n"
+                + string.Join("\n", plan.Targets) + "\n\n提交说明：\n" + message,
+                (root, token) => client.CommitAsync(root, paths, message, token, plan.Targets), true);
         }
         private async void Update_Click(object sender, RoutedEventArgs e)
         {
@@ -56,6 +68,13 @@ namespace ModernSvn.Vsix
             if (paths.Length == 0) { Message.Text = "请勾选待撤销的项。"; return; }
             await RunWriteAsync("撤销修改", "将所选目录及子项递归恢复到 BASE，丢弃本地文本、属性及计划操作。\n执行前保存恢复副本（默认 %LOCALAPPDATA%/ModernSVN/Recovery）；副本失败则不撤销。\n撤销不能靠取消按钮回滚；需要时根据副本手动恢复。\n\n" + string.Join("\n", paths),
                 (root, token) => client.RevertAsync(root, paths, token));
+        }
+        private async void Resolve_Click(object sender, RoutedEventArgs e)
+        {
+            var paths = SelectedPaths();
+            if (paths.Length == 0) { Message.Text = "请勾选已手工处理的冲突项。"; return; }
+            await RunWriteAsync("标记已解决", "请先编辑并保存文件、处理属性/树冲突。保留当前 working 内容，仅清除所选项的冲突状态（不递归）。\n本操作不自动合并，不选择覆盖本地或远程版本；执行前创建恢复副本。\n\n" + string.Join("\n", paths),
+                (root, token) => client.ResolveAsync(root, paths, token));
         }
         private async void Diff_Click(object sender, RoutedEventArgs e)
         {
@@ -99,11 +118,12 @@ namespace ModernSvn.Vsix
             RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; StatusGrid.IsEnabled = false;
             CommitButton.IsEnabled = false; CommitMessage.IsEnabled = false; CancelButton.IsEnabled = true;
             ActionsPanel.IsEnabled = false;
-            string result;
+            string result; bool succeeded = false;
             try
             {
                 Message.Text = "正在" + title + "；中断后需刷新并检查实际结果。";
                 result = title + "命令已完成：\n" + await operation(root, request.Token);
+                succeeded = true;
                 if (clearMessage) CommitMessage.Clear();
             }
             catch (Exception ex) { result = ex.Message; }
@@ -112,6 +132,8 @@ namespace ModernSvn.Vsix
                 refresh = null; request.Dispose(); committing = false;
                 StatusGrid.IsEnabled = true; CommitMessage.IsEnabled = true;
             }
+            try { result += "\n操作记录：" + OperationJournal.Record(root, title, result, succeeded); }
+            catch (Exception ex) { result += "\n操作记录未能保存：" + ex.Message; }
             await LoadPathAsync(root);
             Message.Text = result + "\n\n刷新结果：" + Message.Text;
         }

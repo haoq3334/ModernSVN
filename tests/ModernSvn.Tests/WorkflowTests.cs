@@ -81,6 +81,45 @@ internal static class WorkflowTests
         var binary = Path.Combine(wc, "binary.bin"); File.WriteAllBytes(binary, new byte[] { 0, 1, 2, 3 });
         Check(client.DiffAsync(wc, new[] { binary }, CancellationToken.None).Result.Contains("二进制"), "Diff identifies unversioned binary file");
         Reject(() => client.DiffAsync(wc, new[] { repo }, CancellationToken.None).GetAwaiter().GetResult(), "Diff rejects outside working copy");
+        client.AddAsync(wc, new[] { addedDir }, CancellationToken.None).GetAwaiter().GetResult();
+        var plan = client.PrepareCommitAsync(wc, new[] { newFile }, CancellationToken.None).Result;
+        Check(plan.Targets.Contains(addedDir) && plan.Targets.Contains(newFile), "Commit plan includes required added parent directory");
+        Reject(() => client.CommitAsync(wc, new[] { newFile }, "stale confirmation", CancellationToken.None, new[] { newFile }).GetAwaiter().GetResult(), "Commit refuses changed confirmed scope");
+        client.CommitAsync(wc, new[] { newFile }, "directory child", CancellationToken.None, plan.Targets).GetAwaiter().GetResult();
+        Check(!client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Item == "added"), "Commit added file and required directory atomically");
+        var copyFile = Path.Combine(wc, "copy@file.txt");
+        Program.Run(svn, "copy", "--", newFile + "@", copyFile + "@");
+        client.CommitAsync(wc, new[] { copyFile }, "copy history", CancellationToken.None).GetAwaiter().GetResult();
+        Check(File.ReadAllText(copyFile) == "new content", "Commit copied file with history");
+        var movedFile = Path.Combine(wc, "moved@file.txt");
+        Program.Run(svn, "move", "--", copyFile + "@", movedFile);
+        Reject(() => client.RevertAsync(wc, new[] { movedFile }, CancellationToken.None).GetAwaiter().GetResult(), "Revert requires explicit selection of both move endpoints");
+        client.RevertAsync(wc, new[] { copyFile, movedFile }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(File.Exists(copyFile), "Revert both move endpoints restores source");
+        if (File.Exists(movedFile)) File.Delete(movedFile);
+        Program.Run(svn, "move", "--", copyFile + "@", movedFile);
+        client.CommitAsync(wc, new[] { movedFile }, "move history", CancellationToken.None).GetAwaiter().GetResult();
+        Check(!File.Exists(copyFile) && File.ReadAllText(movedFile) == "new content", "Commit automatically includes paired move source");
+        var copiedDir = Path.Combine(wc, "copied-dir");
+        Program.Run(svn, "copy", "--", addedDir + "@", copiedDir + "@");
+        client.CommitAsync(wc, new[] { copiedDir }, "copy directory", CancellationToken.None).GetAwaiter().GetResult();
+        Check(File.Exists(Path.Combine(copiedDir, "new.txt")), "Commit directory copy retains children");
+        var movedDir = Path.Combine(wc, "moved-dir");
+        Program.Run(svn, "move", "--", copiedDir + "@", movedDir);
+        client.CommitAsync(wc, new[] { movedDir }, "move directory", CancellationToken.None).GetAwaiter().GetResult();
+        Check(!Directory.Exists(copiedDir) && File.Exists(Path.Combine(movedDir, "new.txt")), "Commit directory move pairs source and destination");
+        Program.Run(svn, "update", "--non-interactive", "--accept", "postpone", "--", peer + "@");
+        File.WriteAllText(a, "local conflict again\n"); File.WriteAllText(Path.Combine(peer, "a.txt"), "other conflict again\n");
+        Program.Run(svn, "commit", "-m", "conflict for resolve", "--", peer + "@");
+        try { client.UpdateAsync(wc, CancellationToken.None).GetAwaiter().GetResult(); } catch (InvalidOperationException) { }
+        Reject(() => client.ResolveAsync(wc, new[] { a }, CancellationToken.None).GetAwaiter().GetResult(), "Resolve refuses untouched conflict markers");
+        File.WriteAllText(a, "manually merged result\n");
+        client.ResolveAsync(wc, new[] { a }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(!client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Item == "conflicted"), "Resolve clears real conflict after manual edit");
+        Check(File.ReadAllText(a) == "manually merged result\n", "Resolve working preserves edited content");
+        Reject(() => client.ResolveAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult(), "Resolve refuses non-conflicted target");
+        var journal = OperationJournal.Record(wc, "test operation", "result preserved", true, Path.Combine(fixture, "logs"));
+        Check(System.Xml.Linq.XDocument.Load(journal).Root.Element("result").Value == "result preserved", "Operation journal persists result metadata");
         return passed;
     }
 }
