@@ -35,6 +35,21 @@ namespace ModernSvn.Vsix
             await RunWriteAsync("更新工作副本", "更新整个工作副本到 HEAD（不更新 externals）。\n本地修改会参与合并，冲突保留待处理；取消不能撤销已应用的更新。",
                 (root, token) => client.UpdateAsync(root, token));
         }
+        private string[] SelectedPaths() => currentCopy?.Entries.Where(x => x.IsSelected).Select(x => x.Path).ToArray() ?? new string[0];
+        private async void Add_Click(object sender, RoutedEventArgs e)
+        {
+            var paths = SelectedPaths();
+            if (paths.Length == 0) { Message.Text = "请勾选待添加的未版本化项。"; return; }
+            await RunWriteAsync("添加", "将以下目录及子项递归加入版本管理（遵循 SVN ignore），尚不提交：\n" + string.Join("\n", paths),
+                (root, token) => client.AddAsync(root, paths, token));
+        }
+        private async void Delete_Click(object sender, RoutedEventArgs e)
+        {
+            var paths = SelectedPaths();
+            if (paths.Length == 0) { Message.Text = "请勾选待标记删除的项。"; return; }
+            await RunWriteAsync("标记删除", "以下目录及子项将从版本管理中计划删除，下次 Commit 生效。保留本地文件（--keep-local），不清除磁盘内容：\n" + string.Join("\n", paths),
+                (root, token) => client.DeleteAsync(root, paths, token));
+        }
 #pragma warning restore VSTHRD100
 
         private async Task RunWriteAsync(string title, string details, Func<string, CancellationToken, Task<string>> operation, bool clearMessage = false)

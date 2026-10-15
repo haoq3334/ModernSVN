@@ -1,0 +1,43 @@
+PASS: clean working copy
+PASS: nested path resolves root with Unicode spaces and @
+PASS: text and property modification
+PASS: missing tracked file
+PASS: unversioned items
+PASS: scheduled addition
+PASS: non-working-copy error
+PASS: cancellation
+PASS: missing SVN diagnostic
+PASS: conflict flags and XML escaping fixture
+PASS: DTD rejected
+PASS: commit returns SVN output
+PASS: selected text and property changes committed
+PASS: unselected changes retained
+PASS: UTF-8 multiline commit message round trip
+PASS: empty selection rejected
+PASS: blank message rejected
+PASS: outside working copy rejected
+PASS: unversioned target rejected
+PASS: missing target rejected
+PASS: already clean target rejected by fresh status
+PASS: scheduled file addition committed
+PASS: scheduled file deletion committed
+PASS: directory commit rejected
+PASS: moved target rejected
+PASS: hook rejection exposes error and uncertain result guidance
+PASS: failed commit leaves pending edit
+PASS: commit cancelled before mutation
+PASS: real two-working-copy text conflict created
+PASS: real conflicted target rejected before commit
+PASS: Update retrieves remote change
+PASS: Update preserves unrelated local modification
+PASS: Update rejects non-working-copy root
+PASS: Update postpones real text conflict without prompting
+PASS: Update blocks unresolved conflict
+PASS: Add schedules Unicode directory and child recursively
+PASS: Add rejects already-versioned target
+PASS: Delete rejects outside target
+PASS: Delete keeps modified local file intact
+PASS: Delete schedules selected file only
+PASS: Delete rejects SVN administrative directory
+PASS: Add rejects nested working copy
+42 checks passed.

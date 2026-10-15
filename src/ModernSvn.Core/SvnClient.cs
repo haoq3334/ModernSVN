@@ -35,6 +35,8 @@ namespace ModernSvn.Core
         Task<WorkingCopy> ReadAsync(string path, CancellationToken cancellationToken);
         Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken cancellationToken);
         Task<string> UpdateAsync(string root, CancellationToken cancellationToken);
+        Task<string> AddAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
+        Task<string> DeleteAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
     }
 
     public sealed partial class SvnClient : ISvnClient

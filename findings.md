@@ -39,3 +39,7 @@
 ## 0.3 Update
 
 依据本机 svn help update：使用非交互、忽略 externals、accept postpone，不自动选择本地/远程覆盖冲突。已有冲突先拒绝。真实测试证明更新保留不相关本地修改，新增冲突可从 XML 状态读出；命令返回不代表工作副本已无冲突，UI 必须以刷新结果为准。
+
+## 0.4 Add/Delete
+
+删除采用 svn delete --keep-local 而非物理删除，保证修改文件仍留在磁盘；这是计划删除而不是从仓库即时删除。添加递归范围在确认窗口说明，尊重 ignores，不自动补未选中的父目录。共用目标边界检查，拒绝 .svn、reparse point 和 nested WC；目录操作折叠重叠目标。

@@ -1,5 +1,7 @@
 # ModernSVN 0.2 — 选择性 Commit 预览
 
+**0.4.0**：新增“添加…”（目录递归、尊重忽略规则）与“标记删除…”（目录递归，但保留本地文件，下次提交生效）。重复父子目标折叠，禁止 SVN 管理目录、嵌套工作副本和链接。[下载 0.4.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.4.0)。
+
 当前阶段版本 **0.3.0**，新增“更新工作副本”操作。[最新阶段下载](https://github.com/haoq3334/ModernSVN/releases/tag/v0.3.0)。更新会合并本地修改，冲突延后处理，不更新 externals；若已有冲突需先解决。下方 0.2 内容保留作为提交功能说明。
 
 源码仓库：[haoq3334/ModernSVN](https://github.com/haoq3334/ModernSVN)。下载：[v0.2.0 预发布版](https://github.com/haoq3334/ModernSVN/releases/tag/v0.2.0)，或仓库 releases/v0.2.0 目录。私有仓库的下载需要访问权限。
