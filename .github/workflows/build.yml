@@ -16,6 +16,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Install consistent Unicode-capable SVN tools
+        shell: pwsh
+        run: |
+          choco install tortoisesvn --version=1.14.9.29743 --yes --no-progress --limit-output
+          if ($LASTEXITCODE -notin @(0, 3010)) { throw 'SVN tool installation failed' }
+          $svnBin = Join-Path $env:ProgramFiles 'TortoiseSVN/bin'
+          foreach ($tool in @('svn.exe','svnadmin.exe','svnserve.exe')) {
+            if (!(Test-Path (Join-Path $svnBin $tool))) { throw "Missing required SVN tool: $tool" }
+          }
+          $svnBin | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $svnBin 'svn.exe') --version
       - name: Build VSIX and run isolated SVN tests
         shell: pwsh
         run: |
