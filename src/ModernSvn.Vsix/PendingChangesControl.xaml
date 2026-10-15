@@ -25,6 +25,7 @@
         <Button Content="更新工作副本…" Click="Update_Click" Padding="10,4"/>
         <Button Content="添加…" Click="Add_Click" Padding="10,4" Margin="6,0,0,0"/>
         <Button Content="标记删除…" Click="Delete_Click" Padding="10,4" Margin="6,0,0,0"/>
+        <Button Content="撤销修改…" Click="Revert_Click" Padding="10,4" Margin="6,0,0,0"/>
       </StackPanel>
       <TextBlock Text="提交说明（仅提交勾选的独立文件；请先保存编辑器文件）" TextWrapping="Wrap"/>
       <TextBox x:Name="CommitMessage" AcceptsReturn="True" Height="65" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="提交说明"/>

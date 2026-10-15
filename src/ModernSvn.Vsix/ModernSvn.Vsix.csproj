@@ -1,7 +1,7 @@
 <Project>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <TargetFramework>net472</TargetFramework><UseWPF>true</UseWPF><LangVersion>latest</LangVersion>
     <GeneratePkgDefFile>true</GeneratePkgDefFile><UseCodebase>true</UseCodebase>
     <GenerateVsixContainer>true</GenerateVsixContainer><IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>

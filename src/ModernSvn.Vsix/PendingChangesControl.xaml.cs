@@ -50,6 +50,13 @@ namespace ModernSvn.Vsix
             await RunWriteAsync("标记删除", "以下目录及子项将从版本管理中计划删除，下次 Commit 生效。保留本地文件（--keep-local），不清除磁盘内容：\n" + string.Join("\n", paths),
                 (root, token) => client.DeleteAsync(root, paths, token));
         }
+        private async void Revert_Click(object sender, RoutedEventArgs e)
+        {
+            var paths = SelectedPaths();
+            if (paths.Length == 0) { Message.Text = "请勾选待撤销的项。"; return; }
+            await RunWriteAsync("撤销修改", "将所选目录及子项递归恢复到 BASE，丢弃本地文本、属性及计划操作。\n执行前保存恢复副本（默认 %LOCALAPPDATA%/ModernSVN/Recovery）；副本失败则不撤销。\n撤销不能靠取消按钮回滚；需要时根据副本手动恢复。\n\n" + string.Join("\n", paths),
+                (root, token) => client.RevertAsync(root, paths, token));
+        }
 #pragma warning restore VSTHRD100
 
         private async Task RunWriteAsync(string title, string details, Func<string, CancellationToken, Task<string>> operation, bool clearMessage = false)

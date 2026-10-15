@@ -37,12 +37,18 @@ namespace ModernSvn.Core
         Task<string> UpdateAsync(string root, CancellationToken cancellationToken);
         Task<string> AddAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
         Task<string> DeleteAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
+        Task<string> RevertAsync(string root, IReadOnlyList<string> paths, CancellationToken cancellationToken);
     }
 
     public sealed partial class SvnClient : ISvnClient
     {
         private readonly string executable;
-        public SvnClient(string executable = "svn.exe") { this.executable = executable; }
+        private readonly string recoveryDirectory;
+        public SvnClient(string executable = "svn.exe", string recoveryDirectory = null)
+        {
+            this.executable = executable;
+            this.recoveryDirectory = recoveryDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModernSVN", "Recovery");
+        }
 
         public async Task<WorkingCopy> ReadAsync(string path, CancellationToken cancellationToken)
         {

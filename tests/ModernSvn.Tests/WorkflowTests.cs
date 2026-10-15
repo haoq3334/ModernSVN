@@ -30,7 +30,8 @@ internal static class WorkflowTests
         File.AppendAllText(Path.Combine(peer, "a.txt"), "remote\n");
         Program.Run(svn, "commit", "-m", "remote", "--", peer + "@");
         File.AppendAllText(b, "local\n");
-        var client = new SvnClient(svn);
+        var recovery = Path.Combine(fixture, "recovery");
+        var client = new SvnClient(svn, recovery);
         client.UpdateAsync(wc, CancellationToken.None).GetAwaiter().GetResult();
         Check(File.ReadAllText(a).Contains("remote"), "Update retrieves remote change");
         Check(File.ReadAllText(b).Contains("local"), "Update preserves unrelated local modification");
@@ -55,6 +56,21 @@ internal static class WorkflowTests
         var nestedRepo = Path.Combine(wc, "nested-checkout");
         Program.Run(svn, "checkout", url, nestedRepo);
         Reject(() => client.AddAsync(wc, new[] { nestedRepo }, CancellationToken.None).GetAwaiter().GetResult(), "Add rejects nested working copy");
+        var revertResult = client.RevertAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(!client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Item == "deleted" && x.Path.EndsWith("b.txt")), "Revert restores scheduled file deletion");
+        Check(Directory.GetFiles(recovery, "b.txt", SearchOption.AllDirectories).Any(p => File.ReadAllText(p).Contains("preserve this edit")), "Revert saves edited file bytes before restoring BASE");
+        Check(revertResult.Contains(recovery), "Revert reports recovery path");
+        File.AppendAllText(a, "change selected\n"); File.AppendAllText(b, "keep unselected\n");
+        Program.Run(svn, "propset", "test:revert", "property value", "--", a + "@");
+        client.RevertAsync(wc, new[] { a }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(!File.ReadAllText(a).Contains("change selected") && File.ReadAllText(b).Contains("keep unselected"), "Revert affects selected target only");
+        Check(Directory.GetFiles(recovery, "changes.patch", SearchOption.AllDirectories).Any(p => File.ReadAllText(p).Contains("test:revert")), "Revert snapshot preserves property patch");
+        client.RevertAsync(wc, new[] { addedDir }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(File.ReadAllText(newFile) == "new content", "Revert scheduled directory addition keeps local file");
+        Reject(() => client.RevertAsync(wc, new[] { addedDir }, CancellationToken.None).GetAwaiter().GetResult(), "Revert refuses unversioned-only target");
+        var badRecoveryClient = new SvnClient(svn, Path.Combine(wc, "unsafe-recovery"));
+        Reject(() => badRecoveryClient.RevertAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult(), "Revert refuses backup directory inside working copy");
+        Check(File.ReadAllText(b).Contains("keep unselected"), "Rejected Revert leaves modification intact");
         return passed;
     }
 }

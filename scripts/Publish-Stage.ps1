@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version)
+param([Parameter(Mandatory=$true)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version, [switch]$ResumeRelease)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $releaseDir = "releases/v$Version"
@@ -7,6 +7,7 @@ if (!(Test-Path $notesFile) -or !(Test-Path "$releaseDir/verification.txt")) { t
 $artifactName = "ModernSVN-$Version.vsix"
 $expected = ((Get-Content "$releaseDir/SHA256SUMS.txt" -Raw).Split(' ')[0]).Trim()
 if ((Get-FileHash "$releaseDir/$artifactName" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Artifact digest mismatch' }
+if (!$ResumeRelease) {
 git add -- src tests scripts docs releases README.md task_plan.md findings.md progress.md .gitignore
 if ($LASTEXITCODE -ne 0) { throw 'Git stage failed' }
 git diff --cached --check
@@ -21,6 +22,7 @@ Push-Checked @('push','origin','main')
 git rev-parse --verify --quiet "refs/tags/v$Version" | Out-Null
 if ($LASTEXITCODE -ne 0) { git tag -a "v$Version" -F $notesFile; if ($LASTEXITCODE -ne 0) { throw 'Tag creation failed' } }
 Push-Checked @('push','origin',"v$Version")
+}
 $env:GIT_TERMINAL_PROMPT = '0'; $env:GCM_INTERACTIVE = 'Never'
 $credential = "protocol=https`nhost=github.com`n`n" | git credential fill
 if ($LASTEXITCODE -ne 0) { throw 'GitHub credentials unavailable' }

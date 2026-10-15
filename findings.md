@@ -43,3 +43,7 @@
 ## 0.4 Add/Delete
 
 删除采用 svn delete --keep-local 而非物理删除，保证修改文件仍留在磁盘；这是计划删除而不是从仓库即时删除。添加递归范围在确认窗口说明，尊重 ignores，不自动补未选中的父目录。共用目标边界检查，拒绝 .svn、reparse point 和 nested WC；目录操作折叠重叠目标。
+
+## 0.5 Revert
+
+先备份 files（包含二进制原文）、属性 patch、status XML 和 manifest，再执行 svn revert --depth infinity。取消不能恢复已撤销内容，因此始终显示副本位置，不伪装成事务回滚。备份失败保持工作副本不变。svn diff 的本地多目标模式与 info/status 的 peg 处理不同：目标不附加末尾 @；实测 Unicode/@ 工作副本恢复场景通过。

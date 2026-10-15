@@ -10,7 +10,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace ModernSvn.Vsix
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.4.0")]
+    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.5.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideToolWindow(typeof(PendingChangesWindow))]
     [Guid("9609b50e-137e-4367-a7e1-9232f6ae3520")]
