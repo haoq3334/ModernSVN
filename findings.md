@@ -69,3 +69,6 @@
 依据微软 Registration and Selection / IVsSccManager2 文档及 SDK 接口签名独立实现三 GUID 注册（包、provider、服务）。不设置 SourceControlProviders 默认值，只有用户主动选择才启用。IVsSccManager2 查询内存快照，默认 status 不含干净文件，故另用 verbose 状态快照区分正常与未知；无缓存项不假定为受控。
 
 参考 https://learn.microsoft.com/en-us/visualstudio/extensibility/internals/registration-and-selection-source-control-vspackage 和 https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.shell.interop.ivssccmanager2 。项目系统 glyph 支持需宿主验收，未复制上游图标/服务框架。仓库浏览等未约定扩展接口返回 E_NOTIMPL，而不是伪装成功。
+# 0.10.0 验证发现
+
+中文密码默认StreamWriter/系统代码页传递失败，UTF-8字节stdin通过真实svnserve验证。菜单在SDK17.14、资源、绑定路径及配置刷新后恢复，不能断言唯一原因。切换provider会关闭解决方案；小浮动窗口挤压列表，已调整尺寸但最后布局仍待界面复验。后端检查不代替完整宿主验收。

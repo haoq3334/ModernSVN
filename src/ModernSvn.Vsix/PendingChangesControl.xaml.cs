@@ -13,6 +13,7 @@ namespace ModernSvn.Vsix
         private CancellationTokenSource refresh;
         private WorkingCopy currentCopy;
         private bool committing;
+        public bool IsBusy => committing || refresh != null;
         private SvnClient client;
         public PendingChangesControl() { InitializeComponent(); InitializeConfiguration(); }
         public void Cancel() { refresh?.Cancel(); }
@@ -44,7 +45,7 @@ namespace ModernSvn.Vsix
             if (disposed || currentCopy == null || !string.Equals(currentCopy.Root, rootBeforePlan, StringComparison.OrdinalIgnoreCase)) return;
             await RunWriteAsync("提交", "目录递归变化以及所需新增父目录/移动另一端均已展开。以下为实际目标（未版本化项不会自动添加）：\n"
                 + string.Join("\n", plan.Targets) + "\n\n提交说明：\n" + message,
-                (root, token) => client.CommitAsync(root, paths, message, token, plan.Targets), true);
+                (root, token) => client.CommitAsync(root, paths, message, token, plan.Targets, plan.Fingerprint), true);
         }
         private async void Update_Click(object sender, RoutedEventArgs e)
         {

@@ -1,7 +1,7 @@
 <Project>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
-    <Version>0.9.0</Version>
+    <Version>0.10.0</Version>
     <TargetFramework>net472</TargetFramework><UseWPF>true</UseWPF><LangVersion>latest</LangVersion>
     <GeneratePkgDefFile>true</GeneratePkgDefFile><UseCodebase>true</UseCodebase>
     <GenerateVsixContainer>true</GenerateVsixContainer><IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
@@ -11,10 +11,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Design" />
-    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.5.33428.388" ExcludeAssets="runtime" />
-    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.5.4072" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.14.2094" PrivateAssets="all" GeneratePathProperty="true" />
     <ProjectReference Include="..\ModernSvn.Core\ModernSvn.Core.csproj"><IncludeOutputGroupsInVSIX>BuiltProjectOutputGroup</IncludeOutputGroupsInVSIX></ProjectReference>
     <VSCTCompile Include="Commands.vsct"><ResourceName>Menus.ctmenu</ResourceName></VSCTCompile>
+    <EmbeddedResource Update="VSPackage.resx"><MergeWithCTO>true</MergeWithCTO><ManifestResourceName>VSPackage</ManifestResourceName></EmbeddedResource>
     <None Update="source.extension.vsixmanifest"><SubType>Designer</SubType></None>
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

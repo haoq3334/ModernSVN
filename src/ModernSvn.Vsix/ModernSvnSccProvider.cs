@@ -16,6 +16,7 @@ namespace ModernSvn.Vsix
         private readonly HashSet<IVsSccProject2> projects = new HashSet<IVsSccProject2>();
         private volatile StatusSnapshot snapshot;
         public bool Active { get; private set; }
+        public event Action Activated;
         public void Publish(StatusSnapshot value)
         {
             ThreadHelper.ThrowIfNotOnUIThread(); snapshot = value;
@@ -23,12 +24,13 @@ namespace ModernSvn.Vsix
             foreach (var project in new List<IVsSccProject2>(projects))
             { try { project.SccGlyphChanged(0, null, null, null); } catch (COMException) { } }
         }
-        public int SetActive() { ThreadHelper.ThrowIfNotOnUIThread(); Active = true; Publish(snapshot); return VSConstants.S_OK; }
+        public int SetActive() { ThreadHelper.ThrowIfNotOnUIThread(); Active = true; Publish(snapshot); Activated?.Invoke(); return VSConstants.S_OK; }
         public int SetInactive() { Active = false; snapshot = null; return VSConstants.S_OK; }
         public int AnyItemsUnderSourceControl(out int controlled) { controlled = snapshot == null ? 0 : 1; return VSConstants.S_OK; }
         public int RegisterSccProject(IVsSccProject2 project, string projectName, string auxPath, string localPath, string provider)
         { ThreadHelper.ThrowIfNotOnUIThread(); if (project != null) projects.Add(project); return VSConstants.S_OK; }
         public int UnregisterSccProject(IVsSccProject2 project) { ThreadHelper.ThrowIfNotOnUIThread(); projects.Remove(project); return VSConstants.S_OK; }
+        public void ClearProjects() { ThreadHelper.ThrowIfNotOnUIThread(); projects.Clear(); Publish(null); }
         private static VsStateIcon Icon(SvnGlyphKind kind)
         {
             switch (kind)

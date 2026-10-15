@@ -26,7 +26,7 @@ internal static class AuthenticationTests
         if (!File.Exists(serverExe)) throw new FileNotFoundException("Authenticated integration test requires svnserve.exe", serverExe);
         var repo = Path.Combine(fixture, "auth-repo"); Program.Run(admin, "create", repo);
         File.WriteAllText(Path.Combine(repo, "conf", "svnserve.conf"), "[general]\nanon-access = none\nauth-access = write\npassword-db = passwd\nrealm = ModernSVN-isolated-test\n");
-        const string testPassword = "ModernSvn_TestOnly_123!";
+        const string testPassword = "ModernSvn_测试密码_123!";
         File.WriteAllText(Path.Combine(repo, "conf", "passwd"), "[users]\ntester = " + testPassword + "\n");
         var portProbe = new TcpListener(IPAddress.Loopback, 0); portProbe.Start();
         int port = ((IPEndPoint)portProbe.LocalEndpoint).Port; portProbe.Stop();
@@ -46,7 +46,8 @@ internal static class AuthenticationTests
                     + SvnClient.QuoteArgument("svn://127.0.0.1:" + port + "/auth-repo") + " " + SvnClient.QuoteArgument(wc);
                 using (var checkout = Process.Start(new ProcessStartInfo(svn, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true }))
                 {
-                    checkout.StandardInput.WriteLine(testPassword); checkout.StandardInput.Close();
+                    var input = System.Text.Encoding.UTF8.GetBytes(testPassword + Environment.NewLine);
+                    checkout.StandardInput.BaseStream.Write(input, 0, input.Length); checkout.StandardInput.Close();
                     var output = checkout.StandardOutput.ReadToEndAsync(); var error = checkout.StandardError.ReadToEndAsync(); checkout.WaitForExit();
                     if (checkout.ExitCode != 0) throw new Exception(error.Result);
                 }

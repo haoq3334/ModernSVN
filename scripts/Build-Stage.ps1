@@ -37,7 +37,9 @@ try {
     if ($manifestXml.PackageManifest.Metadata.Identity.Version -ne $Version) { throw 'Wrong VSIX version' }
 } finally { $archive.Dispose() }
 $assembly = [Reflection.Assembly]::LoadFile((Join-Path $PWD 'src/ModernSvn.Vsix/bin/Release/net472/ModernSvn.Vsix.dll'))
-$resources = [Resources.ResourceReader]::new($assembly.GetManifestResourceStream('_EmptyResource.resources'))
+$resourceStream = $assembly.GetManifestResourceStream('VSPackage.resources')
+if (!$resourceStream) { $resourceStream = $assembly.GetManifestResourceStream('_EmptyResource.resources') }
+$resources = [Resources.ResourceReader]::new($resourceStream)
 try { $keys = @(); foreach ($entry in $resources) { $keys += $entry.Key }; if ($keys -notcontains 'Menus.ctmenu') { throw 'Menu resource missing' } } finally { $resources.Dispose() }
 $digest = (Get-FileHash "$releaseDir/$artifactName" -Algorithm SHA256).Hash.ToLowerInvariant()
 "$digest  $artifactName" | Set-Content "$releaseDir/SHA256SUMS.txt" -Encoding ascii

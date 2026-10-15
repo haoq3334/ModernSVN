@@ -125,7 +125,7 @@ namespace ModernSvn.Core
         public Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken token)
             => CommitAsync(root, paths, message, token, null);
 
-        public async Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken token, IReadOnlyList<string> confirmedTargets)
+        public async Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken token, IReadOnlyList<string> confirmedTargets, string confirmedFingerprint = null)
         {
             if (string.IsNullOrWhiteSpace(message)) throw new ArgumentException("请填写提交说明。");
             if (paths == null || paths.Count == 0) throw new ArgumentException("请勾选需要提交的文件。");
@@ -133,6 +133,8 @@ namespace ModernSvn.Core
             var targets = plan.Targets.ToArray();
             if (confirmedTargets != null && !targets.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).SequenceEqual(confirmedTargets.OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("实际提交范围与确认时不同，请重新查看并确认。");
+            if (confirmedFingerprint != null && !string.Equals(confirmedFingerprint, plan.Fingerprint, StringComparison.Ordinal))
+                throw new InvalidOperationException("提交状态与确认时不同，请重新查看并确认。");
             string targetArguments = string.Join(" ", targets.Select(p => QuoteArgument(p + "@")));
             if (targetArguments.Length > 28000) throw new ArgumentException("所选路径总长度过大，请拆成较小批次提交。");
             string messageFile = System.IO.Path.GetTempFileName();
@@ -178,9 +180,10 @@ namespace ModernSvn.Core
                 { throw new InvalidOperationException("无法启动 SVN。请安装命令行客户端并将 svn.exe 加入 PATH，或设置 MODERNSVN_SVN_EXE。", ex); }
                 if (authentication != null)
                 {
-                    try { await process.StandardInput.WriteLineAsync(authentication.Password).ConfigureAwait(false); }
+                    byte[] passwordInput = Encoding.UTF8.GetBytes(authentication.Password + Environment.NewLine);
+                    try { await process.StandardInput.BaseStream.WriteAsync(passwordInput, 0, passwordInput.Length).ConfigureAwait(false); }
                     catch (IOException) { /* The process may reject options before reading stdin; report its exit below. */ }
-                    finally { process.StandardInput.Close(); }
+                    finally { Array.Clear(passwordInput, 0, passwordInput.Length); process.StandardInput.Close(); }
                 }
                 var stdout = ReadBoundedAsync(process.StandardOutput, process);
                 var stderr = ReadBoundedAsync(process.StandardError, process);

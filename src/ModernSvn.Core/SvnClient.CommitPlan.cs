@@ -11,6 +11,7 @@ namespace ModernSvn.Core
     {
         public string Root { get; set; }
         public IReadOnlyList<string> Targets { get; set; }
+        public string Fingerprint { get; set; }
     }
 
     public sealed partial class SvnClient
@@ -52,7 +53,11 @@ namespace ModernSvn.Core
                         var other = FullPath(Path.IsPathRooted(pair) ? pair : Path.Combine(copy.Root, pair));
                         if (!states.TryGetValue(other, out var partner) || !Committable(partner)) throw new InvalidOperationException("移动另一端不可提交，请刷新检查：" + other);
                         changed |= included.Add(other);
-                        if (Directory.Exists(other)) foreach (var child in copy.Entries.Where(x => Under(x.Path, other) && Committable(x))) changed |= included.Add(FullPath(child.Path));
+                        if (Directory.Exists(other)) foreach (var child in copy.Entries.Where(x => Under(x.Path, other) && x.Item != "unversioned" && x.Item != "ignored"))
+                        {
+                            if (!Committable(child)) throw new InvalidOperationException("移动目录中存在不可提交项：" + child.Path);
+                            changed |= included.Add(FullPath(child.Path));
+                        }
                     }
                     string parent = Path.GetDirectoryName(target);
                     while (Under(parent, root) && !string.Equals(FullPath(parent), FullPath(root), StringComparison.OrdinalIgnoreCase))
@@ -63,9 +68,11 @@ namespace ModernSvn.Core
                 }
             } while (changed);
             var targets = included.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (targets.Any(p => !Committable(states[p]))) throw new InvalidOperationException("必要父目录或移动依赖有冲突，请先解决。");
             await ValidateTargetsAsync(root, targets, token).ConfigureAwait(false);
             TargetArguments(targets);
-            return new CommitPlan { Root = copy.Root, Targets = targets };
+            string fingerprint = string.Join("\n", targets.Select(p => p + "|" + states[p].Item + "|" + states[p].Properties + "|" + states[p].Copied + "|" + states[p].MovedFrom + "|" + states[p].MovedTo));
+            return new CommitPlan { Root = copy.Root, Targets = targets, Fingerprint = fingerprint };
         }
     }
 }

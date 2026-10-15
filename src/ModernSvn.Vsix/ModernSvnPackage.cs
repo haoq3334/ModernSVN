@@ -11,14 +11,15 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace ModernSvn.Vsix
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.9.0")]
+    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.10.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
-    [ProvideToolWindow(typeof(PendingChangesWindow))]
+    [ProvideToolWindow(typeof(PendingChangesWindow), Width = 960, Height = 720)]
     [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideService(typeof(ModernSvnSccProvider), IsAsyncQueryable = true)]
     [SourceControlRegistration]
+    [ProvideBindingPath]
     [Guid("9609b50e-137e-4367-a7e1-9232f6ae3520")]
-    public sealed class ModernSvnPackage : AsyncPackage, IVsSolutionEvents
+    public sealed partial class ModernSvnPackage : AsyncPackage, IVsSolutionEvents
     {
         private IVsSolution solutionService;
         private uint solutionCookie;
@@ -36,6 +37,7 @@ namespace ModernSvn.Vsix
                 new CommandID(new Guid("eb7bf83c-cbd9-4b55-8c08-d39e7d175413"), 0x0101)));
             solutionService = await GetServiceAsync(typeof(SVsSolution)) as IVsSolution;
             if (solutionService != null) ErrorHandler.ThrowOnFailure(solutionService.AdviseSolutionEvents(this, out solutionCookie));
+            StartGlyphRefresh();
         }
 
         private async Task OpenSelectionAsync()
@@ -71,10 +73,12 @@ namespace ModernSvn.Vsix
             }).FileAndForget("ModernSVN/Solution");
         }
         public int OnAfterOpenSolution(object reserved, int isNew) { NotifySolution(false); return VSConstants.S_OK; }
-        public int OnAfterCloseSolution(object reserved) { NotifySolution(true); return VSConstants.S_OK; }
-        public int OnAfterOpenProject(IVsHierarchy hierarchy, int added) => VSConstants.S_OK;
+        public int OnAfterCloseSolution(object reserved) { ThreadHelper.ThrowIfNotOnUIThread(); glyphRefresh?.Cancel(); SourceControl?.ClearProjects(); NotifySolution(true); return VSConstants.S_OK; }
+        public int OnAfterOpenProject(IVsHierarchy hierarchy, int added)
+        { ThreadHelper.ThrowIfNotOnUIThread(); if (hierarchy is IVsSccProject2 project) SourceControl?.RegisterSccProject(project, null, null, null, null); return VSConstants.S_OK; }
         public int OnQueryCloseProject(IVsHierarchy hierarchy, int removing, ref int cancel) => VSConstants.S_OK;
-        public int OnBeforeCloseProject(IVsHierarchy hierarchy, int removed) => VSConstants.S_OK;
+        public int OnBeforeCloseProject(IVsHierarchy hierarchy, int removed)
+        { ThreadHelper.ThrowIfNotOnUIThread(); if (hierarchy is IVsSccProject2 project) SourceControl?.UnregisterSccProject(project); return VSConstants.S_OK; }
         public int OnAfterLoadProject(IVsHierarchy stub, IVsHierarchy real) => VSConstants.S_OK;
         public int OnQueryUnloadProject(IVsHierarchy hierarchy, ref int cancel) => VSConstants.S_OK;
         public int OnBeforeUnloadProject(IVsHierarchy real, IVsHierarchy stub) => VSConstants.S_OK;
@@ -84,6 +88,7 @@ namespace ModernSvn.Vsix
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (disposing && solutionCookie != 0 && solutionService != null) solutionService.UnadviseSolutionEvents(solutionCookie);
+            if (disposing) { glyphTimer?.Stop(); glyphRefresh?.Cancel(); if (SourceControl != null) SourceControl.Activated -= RefreshRegisteredProjects; SourceControl = null; }
             base.Dispose(disposing);
         }
 

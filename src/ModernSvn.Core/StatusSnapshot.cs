@@ -20,8 +20,12 @@ namespace ModernSvn.Core
         }
         public SvnGlyphKind Glyph(string path)
         {
-            if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path)) return SvnGlyphKind.None;
-            if (!states.TryGetValue(Path.GetFullPath(path), out var state)) return SvnGlyphKind.None;
+            if (string.IsNullOrWhiteSpace(path)) return SvnGlyphKind.None;
+            StatusEntry state;
+            try { if (!Path.IsPathRooted(path) || !states.TryGetValue(Path.GetFullPath(path), out state)) return SvnGlyphKind.None; }
+            catch (ArgumentException) { return SvnGlyphKind.None; }
+            catch (NotSupportedException) { return SvnGlyphKind.None; }
+            catch (PathTooLongException) { return SvnGlyphKind.None; }
             if (state.TreeConflicted || state.Item == "conflicted" || state.Properties == "conflicted") return SvnGlyphKind.Conflict;
             if (state.Item == "unversioned" || state.Item == "ignored") return SvnGlyphKind.Unversioned;
             if (state.Item == "deleted" || state.Item == "missing") return SvnGlyphKind.Deleted;

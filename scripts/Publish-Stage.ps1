@@ -8,7 +8,7 @@ $artifactName = "ModernSVN-$Version.vsix"
 $expected = ((Get-Content "$releaseDir/SHA256SUMS.txt" -Raw).Split(' ')[0]).Trim()
 if ((Get-FileHash "$releaseDir/$artifactName" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Artifact digest mismatch' }
 if (!$ResumeRelease) {
-git add -- src tests scripts docs releases README.md task_plan.md findings.md progress.md .gitignore
+git add -- src tests scripts docs releases .github AGENTS.md README.md task_plan.md findings.md progress.md .gitignore
 if ($LASTEXITCODE -ne 0) { throw 'Git stage failed' }
 git diff --cached --check
 if ($LASTEXITCODE -ne 0) { throw 'Git whitespace verification failed' }

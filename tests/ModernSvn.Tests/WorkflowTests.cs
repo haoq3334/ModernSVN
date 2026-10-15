@@ -124,6 +124,16 @@ internal static class WorkflowTests
         Check(snapshot.Glyph(b) == SvnGlyphKind.Changed && snapshot.Glyph(newFile) == SvnGlyphKind.Clean, "Verbose status snapshot distinguishes clean and changed files");
         Check(snapshot.Glyph(preview) == SvnGlyphKind.Unversioned, "Status snapshot identifies unversioned item");
         Check(snapshot.Glyph(Path.Combine(fixture, "outside.txt")) == SvnGlyphKind.None, "Status snapshot does not invent status outside cache");
+        Check(snapshot.Glyph("C:\\invalid\0name") == SvnGlyphKind.None, "Status snapshot ignores invalid IDE canonical path");
+        var beforeStateChange = client.PrepareCommitAsync(wc, new[] { b }, CancellationToken.None).Result;
+        Program.Run(svn, "propset", "test:scope-change", "new state", "--", b + "@");
+        // props was already modified, so transition the selected file to scheduled deletion instead.
+        client.DeleteAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult();
+        Reject(() => client.CommitAsync(wc, new[] { b }, "changed state", CancellationToken.None, beforeStateChange.Targets, beforeStateChange.Fingerprint).GetAwaiter().GetResult(), "Commit refuses status change after confirmation even with same path");
+        client.DeleteAsync(wc, new[] { movedDir }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(File.Exists(Path.Combine(movedDir, "new.txt")), "Directory Delete preserves local subtree");
+        client.CommitAsync(wc, new[] { movedDir }, "delete directory", CancellationToken.None).GetAwaiter().GetResult();
+        Check(client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Item == "unversioned" && x.Path.Replace('/', '\\').TrimEnd('\\').EndsWith("moved-dir")), "Directory deletion commits while local subtree remains unversioned");
         return passed;
     }
 }

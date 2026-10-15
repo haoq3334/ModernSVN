@@ -100,7 +100,7 @@ namespace ModernSvn.Vsix
         private void EnableProvider_Click(object sender, RoutedEventArgs e)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (!Confirm("启用 ModernSVN provider", "将当前 Visual Studio 的源代码管理 provider 切换为 ModernSVN。\n仅主动选择时切换；不改写 .sln 绑定。状态图标来自后台缓存，不在 UI 线程启动 SVN。")) return;
+            if (!Confirm("启用 ModernSVN provider", "将当前 Visual Studio 的源代码管理 provider 切换为 ModernSVN。\nVisual Studio 可能关闭当前解决方案，需要重新打开；请先保存文件。\n仅主动选择时切换；不改写 .sln 绑定。状态图标来自后台缓存，不在 UI 线程启动 SVN。")) return;
             var registration = Package.GetGlobalService(typeof(IVsRegisterScciProvider)) as IVsRegisterScciProvider;
             if (registration == null) { Message.Text = "Visual Studio 未提供源代码管理注册服务。"; return; }
             int hr = registration.RegisterSourceControlProvider(new Guid(ModernSvnSccProvider.ProviderId));
