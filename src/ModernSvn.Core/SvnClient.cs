@@ -180,7 +180,8 @@ namespace ModernSvn.Core
                 { throw new InvalidOperationException("无法启动 SVN。请安装命令行客户端并将 svn.exe 加入 PATH，或设置 MODERNSVN_SVN_EXE。", ex); }
                 if (authentication != null)
                 {
-                    byte[] passwordInput = Encoding.UTF8.GetBytes(authentication.Password + Environment.NewLine);
+                    // EOF terminates the single password; avoid CRT/CLI newline translation differences.
+                    byte[] passwordInput = Encoding.UTF8.GetBytes(authentication.Password);
                     try { await process.StandardInput.BaseStream.WriteAsync(passwordInput, 0, passwordInput.Length).ConfigureAwait(false); }
                     catch (IOException) { /* The process may reject options before reading stdin; report its exit below. */ }
                     finally { Array.Clear(passwordInput, 0, passwordInput.Length); process.StandardInput.Close(); }

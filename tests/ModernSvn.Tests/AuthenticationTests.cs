@@ -46,7 +46,7 @@ internal static class AuthenticationTests
                     + SvnClient.QuoteArgument("svn://127.0.0.1:" + port + "/auth-repo") + " " + SvnClient.QuoteArgument(wc);
                 using (var checkout = Process.Start(new ProcessStartInfo(svn, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true }))
                 {
-                    var input = System.Text.Encoding.UTF8.GetBytes(testPassword + Environment.NewLine);
+                    var input = System.Text.Encoding.UTF8.GetBytes(testPassword);
                     checkout.StandardInput.BaseStream.Write(input, 0, input.Length); checkout.StandardInput.Close();
                     var output = checkout.StandardOutput.ReadToEndAsync(); var error = checkout.StandardError.ReadToEndAsync(); checkout.WaitForExit();
                     if (checkout.ExitCode != 0)
