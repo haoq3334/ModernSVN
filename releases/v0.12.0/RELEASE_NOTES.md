@@ -7,3 +7,5 @@ feat: ModernSVN v0.12.0 紧凑工具栏与记录右键菜单
 - 窗口不再强制650像素宽内部画布，列表自行滚动；保留Alt+R刷新和Alt+C提交预览。
 
 本机Release构建0警告0错误，86项真实隔离SVN检查通过，结果随发布提供。新菜单的实际VS界面交互、完整主题/DPI/读屏矩阵仍需验收；编译及后端检查不能替代界面验证。继续预发布，继承外部SVN Unicode支持条件。
+
+双版本CI：VS2022及VS2026均success，各86项检查通过：https://github.com/haoq3334/ModernSVN/actions/runs/38728901013。

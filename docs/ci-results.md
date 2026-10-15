@@ -1,5 +1,9 @@
 # 0.10.2 跨版本构建结果
 
+## 0.12.0 更新
+
+源码ae8e3c0的[运行38728901013](https://github.com/haoq3334/ModernSVN/actions/runs/38728901013)中，VS2022及VS2026两个job均success，各86项检查通过。新图标及右键菜单的实际宿主交互仍待验收；CI覆盖构建和后端回归。
+
 ## 0.11.0 更新
 
 源码a90923e的[运行38726325028](https://github.com/haoq3334/ModernSVN/actions/runs/38726325028)中，VS2022与VS2026两个job均success，各86项检查通过。此为当前版本结果；下文保留0.10.2诊断历史与工具条件。
