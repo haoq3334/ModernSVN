@@ -49,7 +49,21 @@ internal static class AuthenticationTests
                     var input = System.Text.Encoding.UTF8.GetBytes(testPassword + Environment.NewLine);
                     checkout.StandardInput.BaseStream.Write(input, 0, input.Length); checkout.StandardInput.Close();
                     var output = checkout.StandardOutput.ReadToEndAsync(); var error = checkout.StandardError.ReadToEndAsync(); checkout.WaitForExit();
-                    if (checkout.ExitCode != 0) throw new Exception(error.Result);
+                    if (checkout.ExitCode != 0)
+                    {
+                        // Diagnostic uses only this fixture's invented credential, never user authentication.
+                        // Distinguish server configuration from stdin transport without logging the value.
+                        bool fixtureArgumentWorks = false;
+                        try
+                        {
+                            Program.Run(svn, "info", "--non-interactive", "--no-auth-cache", "--username", "tester",
+                                "--password", testPassword, "svn://127.0.0.1:" + port + "/auth-repo");
+                            fixtureArgumentWorks = true;
+                        }
+                        catch (Exception) { }
+                        Console.WriteLine("Synthetic fixture credential via argument succeeds: " + fixtureArgumentWorks);
+                        throw new Exception(error.Result);
+                    }
                 }
                 var authenticated = new SvnClient(svn, Path.Combine(fixture, "recovery"), new SvnAuthentication("tester", testPassword));
                 authenticated.UpdateAsync(wc, CancellationToken.None).GetAwaiter().GetResult();
