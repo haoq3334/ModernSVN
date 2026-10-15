@@ -24,22 +24,35 @@ namespace ModernSvn.Vsix
         {
             if (committing || refresh != null || currentCopy == null) return;
             var paths = currentCopy.Entries.Where(x => x.IsSelected).Select(x => x.Path).ToArray();
-            var root = currentCopy.Root;
             if (paths.Length == 0 || string.IsNullOrWhiteSpace(CommitMessage.Text))
             { Message.Text = "请勾选文件并填写提交说明。"; return; }
-            var confirmation = "工作副本：" + root + "\n\n提交以下 " + paths.Length + " 个目标（不递归目录）：\n"
-                + string.Join("\n", paths) + "\n\n提交说明：\n" + CommitMessage.Text;
-            if (MessageBox.Show(confirmation, "确认 SVN 提交", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            var message = CommitMessage.Text;
+            await RunWriteAsync("提交", string.Join("\n", paths) + "\n\n提交说明：\n" + message,
+                (root, token) => client.CommitAsync(root, paths, message, token), true);
+        }
+        private async void Update_Click(object sender, RoutedEventArgs e)
+        {
+            await RunWriteAsync("更新工作副本", "更新整个工作副本到 HEAD（不更新 externals）。\n本地修改会参与合并，冲突保留待处理；取消不能撤销已应用的更新。",
+                (root, token) => client.UpdateAsync(root, token));
+        }
+#pragma warning restore VSTHRD100
+
+        private async Task RunWriteAsync(string title, string details, Func<string, CancellationToken, Task<string>> operation, bool clearMessage = false)
+        {
+            if (committing || refresh != null || currentCopy == null) return;
+            var root = currentCopy.Root;
+            if (!Confirm("确认 SVN " + title, "工作副本：" + root + "\n\n" + details)) return;
             committing = true;
             var request = new CancellationTokenSource(); refresh = request;
             RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; StatusGrid.IsEnabled = false;
             CommitButton.IsEnabled = false; CommitMessage.IsEnabled = false; CancelButton.IsEnabled = true;
+            ActionsPanel.IsEnabled = false;
             string result;
             try
             {
-                Message.Text = "正在检查目标并提交；中断后需检查服务端日志确认结果。";
-                result = "提交命令已完成：\n" + await client.CommitAsync(root, paths, CommitMessage.Text, request.Token);
-                CommitMessage.Clear();
+                Message.Text = "正在" + title + "；中断后需刷新并检查实际结果。";
+                result = title + "命令已完成：\n" + await operation(root, request.Token);
+                if (clearMessage) CommitMessage.Clear();
             }
             catch (Exception ex) { result = ex.Message; }
             finally
@@ -50,7 +63,21 @@ namespace ModernSvn.Vsix
             await LoadPathAsync(root);
             Message.Text = result + "\n\n刷新结果：" + Message.Text;
         }
-#pragma warning restore VSTHRD100
+
+        private bool Confirm(string title, string details)
+        {
+            var dialog = new Window { Title = title, Width = 740, Height = 500, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+            var panel = new DockPanel { Margin = new Thickness(12) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var cancel = new Button { Content = "取消", IsCancel = true, Padding = new Thickness(16, 5, 16, 5) };
+            var accept = new Button { Content = "确认执行", Padding = new Thickness(16, 5, 16, 5), Margin = new Thickness(8, 0, 0, 0) };
+            accept.Click += (s, e) => dialog.DialogResult = true;
+            buttons.Children.Add(cancel); buttons.Children.Add(accept); DockPanel.SetDock(buttons, Dock.Bottom); panel.Children.Add(buttons);
+            panel.Children.Add(new TextBox { Text = details, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            dialog.Content = panel;
+            var owner = Window.GetWindow(this); if (owner != null) dialog.Owner = owner;
+            return dialog.ShowDialog() == true;
+        }
 
         public async Task LoadPathAsync(string path)
         {
@@ -61,6 +88,7 @@ namespace ModernSvn.Vsix
             PathInput.Text = path;
             RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; CancelButton.IsEnabled = true;
             CommitButton.IsEnabled = false; currentCopy = null;
+            ActionsPanel.IsEnabled = false;
             StatusGrid.ItemsSource = null; RootLabel.Text = "正在检测工作副本…"; Message.Text = "读取中…";
             try
             {
@@ -69,14 +97,16 @@ namespace ModernSvn.Vsix
                 if (refresh != request) return;
                 StatusGrid.ItemsSource = copy.Entries;
                 currentCopy = copy;
+                int conflicts = copy.Entries.Count(x => x.Item == "conflicted" || x.Properties == "conflicted" || x.TreeConflicted);
                 RootLabel.Text = "工作副本根目录：" + copy.Root;
                 Message.Text = copy.Entries.Count == 0 ? "工作副本无本地更改。" : copy.Entries.Count + " 项本地状态；包含未版本化项，不包含 ignored。";
+                if (conflicts > 0) Message.Text += " 存在 " + conflicts + " 项冲突，需要处理后再提交/更新。";
             }
             catch (OperationCanceledException) { if (refresh == request) { RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
             catch (Exception ex) { if (refresh == request) { RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; } }
             finally
             {
-                if (refresh == request) { refresh = null; RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; CancelButton.IsEnabled = false; CommitButton.IsEnabled = currentCopy != null; }
+                if (refresh == request) { refresh = null; RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; CancelButton.IsEnabled = false; CommitButton.IsEnabled = currentCopy != null; ActionsPanel.IsEnabled = currentCopy != null; }
                 request.Dispose();
             }
         }

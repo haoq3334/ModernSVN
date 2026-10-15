@@ -1,5 +1,7 @@
 # ModernSVN 0.2 — 选择性 Commit 预览
 
+当前阶段版本 **0.3.0**，新增“更新工作副本”操作。[最新阶段下载](https://github.com/haoq3334/ModernSVN/releases/tag/v0.3.0)。更新会合并本地修改，冲突延后处理，不更新 externals；若已有冲突需先解决。下方 0.2 内容保留作为提交功能说明。
+
 源码仓库：[haoq3334/ModernSVN](https://github.com/haoq3334/ModernSVN)。下载：[v0.2.0 预发布版](https://github.com/haoq3334/ModernSVN/releases/tag/v0.2.0)，或仓库 releases/v0.2.0 目录。私有仓库的下载需要访问权限。
 
 面向 Visual Studio 2022 及兼容后续版本的 SVN VSIX。当前实现 WPF Pending Changes、本地工作副本检测、状态列表、刷新/取消和选择性文件提交。不是完整 SCC provider；未注册为 VS 源代码管理提供程序，没有文件图标覆盖或自动刷新。

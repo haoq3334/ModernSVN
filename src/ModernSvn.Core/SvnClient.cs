@@ -34,9 +34,10 @@ namespace ModernSvn.Core
     {
         Task<WorkingCopy> ReadAsync(string path, CancellationToken cancellationToken);
         Task<string> CommitAsync(string root, IReadOnlyList<string> paths, string message, CancellationToken cancellationToken);
+        Task<string> UpdateAsync(string root, CancellationToken cancellationToken);
     }
 
-    public sealed class SvnClient : ISvnClient
+    public sealed partial class SvnClient : ISvnClient
     {
         private readonly string executable;
         public SvnClient(string executable = "svn.exe") { this.executable = executable; }

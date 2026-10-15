@@ -15,3 +15,5 @@
 最终 Release 全量构建成功，30 项检查通过，包含 hook 拒绝、真实双工作副本冲突和选中范围验证。记录见 docs/commit-0.2-results.md。未实现 Update/Add/Delete/Revert/Diff 按钮；未执行 IDE 界面验收；未操作用户真实 SVN 仓库。未创建 Git 提交。
 
 2026-10-15 GitHub 交付：用户授权 https://github.com/haoq3334/ModernSVN.git 作为后续开发仓库，阶段完成后提交说明及编译发布包。远程初始为空，默认分支 main，现有账号具备 push 权限；仓库为 private，保持可见性不变。将源码、v0.2.0 VSIX、校验值和验证摘要纳入首次提交，并发布带限制说明的 GitHub 预发布版本；原始构建与测试日志保留本地 artifacts。
+
+连续开发 0.3.0：完成 Update 和可滚动确认清单；工作副本根校验，--ignore-externals / --accept postpone，更新后展示冲突。Release 构建及 35 项检查通过。开始按阶段构建、自动提交和发布，紧接 Add/Delete。
