@@ -30,6 +30,7 @@ internal static class AuthenticationTests
         File.WriteAllText(Path.Combine(repo, "conf", "passwd"), "[users]\ntester = " + testPassword + "\n");
         var portProbe = new TcpListener(IPAddress.Loopback, 0); portProbe.Start();
         int port = ((IPEndPoint)portProbe.LocalEndpoint).Port; portProbe.Stop();
+        var previousInputEncoding = Console.InputEncoding;
         using (var server = Process.Start(new ProcessStartInfo(serverExe, "--daemon --foreground --listen-host 127.0.0.1 --listen-port " + port + " --root " + SvnClient.QuoteArgument(fixture)) { UseShellExecute = false, CreateNoWindow = true }))
         {
             try
@@ -42,29 +43,13 @@ internal static class AuthenticationTests
                 }
                 if (!ready) throw new Exception("Local svnserve did not become ready");
                 var wc = Path.Combine(fixture, "auth-wc");
-                string arguments = "checkout --non-interactive --username tester --password-from-stdin --no-auth-cache "
-                    + SvnClient.QuoteArgument("svn://127.0.0.1:" + port + "/auth-repo") + " " + SvnClient.QuoteArgument(wc);
-                using (var checkout = Process.Start(new ProcessStartInfo(svn, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true }))
-                {
-                    var input = System.Text.Encoding.UTF8.GetBytes(testPassword);
-                    checkout.StandardInput.BaseStream.Write(input, 0, input.Length); checkout.StandardInput.Close();
-                    var output = checkout.StandardOutput.ReadToEndAsync(); var error = checkout.StandardError.ReadToEndAsync(); checkout.WaitForExit();
-                    if (checkout.ExitCode != 0)
-                    {
-                        // Diagnostic uses only this fixture's invented credential, never user authentication.
-                        // Distinguish server configuration from stdin transport without logging the value.
-                        bool fixtureArgumentWorks = false;
-                        try
-                        {
-                            Program.Run(svn, "info", "--non-interactive", "--no-auth-cache", "--username", "tester",
-                                "--password", testPassword, "svn://127.0.0.1:" + port + "/auth-repo");
-                            fixtureArgumentWorks = true;
-                        }
-                        catch (Exception) { }
-                        Console.WriteLine("Synthetic fixture credential via argument succeeds: " + fixtureArgumentWorks);
-                        throw new Exception(error.Result);
-                    }
-                }
+                // Only fixture provisioning uses its invented credential as an argument.
+                // Production authentication is exercised below through the client stdin pipe.
+                Program.Run(svn, "checkout", "--non-interactive", "--username", "tester", "--password", testPassword,
+                    "--no-auth-cache", "svn://127.0.0.1:" + port + "/auth-repo", wc);
+                // Reproduce Framework Process's BOM-prone host encoding in this test process only.
+                Console.InputEncoding = new System.Text.UTF8Encoding(true);
+                Check(Console.InputEncoding.GetPreamble().Length > 0, "Authentication tested under BOM-prone UTF-8 host input encoding");
                 var authenticated = new SvnClient(svn, Path.Combine(fixture, "recovery"), new SvnAuthentication("tester", testPassword));
                 authenticated.UpdateAsync(wc, CancellationToken.None).GetAwaiter().GetResult();
                 Check(true, "Real svnserve authentication succeeds using password stdin");
@@ -93,7 +78,7 @@ internal static class AuthenticationTests
                 }
                 finally { stalledServer.Stop(); }
             }
-            finally { if (!server.HasExited) { server.Kill(); server.WaitForExit(); } }
+            finally { Console.InputEncoding = previousInputEncoding; if (!server.HasExited) { server.Kill(); server.WaitForExit(); } }
         }
         return passed;
     }

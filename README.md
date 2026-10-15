@@ -1,8 +1,8 @@
-# ModernSVN 0.10.0
+# ModernSVN 0.10.2
 
 面向 Visual Studio 2022 及兼容后续版本的 AnkhSVN 风格 SVN 插件，当前为预发布。
 
-[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.10.0)。仓库目前私有，下载需要访问权限。
+[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.10.2)。仓库目前私有，下载需要访问权限。
 
 已实现 Pending Changes、工作副本检测、Commit、Update、Add/Delete、Revert、Diff、手工冲突解决、会话认证、操作日志、右键入口、自动刷新及可选 SCC 状态图标。独立实现，未复制 AnkhSVN 代码或资源；上游分析见 findings.md。
 
@@ -23,9 +23,9 @@ SCC provider 需手动选择，切换可能关闭当前解决方案，请先保�
 需要 VS 扩展开发工具、MSBuild、.NET Framework 4.7.2 targeting pack、NuGet 及 svn/svnadmin/svnserve。
 
 ```powershell
-./scripts/Build-Stage.ps1 -Version 0.10.0
+./scripts/Build-Stage.ps1 -Version 0.10.2
 ```
 
-本机 Release 构建0警告0错误，85项隔离 SVN/集成检查通过，包括中文路径、提交范围、移动/复制、撤销副本、冲突、真实中文密码认证及取消。产物在 releases/v0.10.0。
+本机 Release 构建0警告0错误，86项隔离 SVN/集成检查通过，包括中文路径、提交范围、移动/复制、撤销副本、冲突、真实中文密码认证及取消。产物在 releases/v0.10.2。该版认证使用直接字节管道，避免Framework自动stdin写入器的编码标记，包含UTF-8 BOM宿主条件回归。
 
 VS2026 实际验证窗口、状态、Diff、单文件提交和 provider 切换，详见 docs/ide-acceptance.md。VS2022安装、完整右键/图标及所有操作界面、主题/DPI矩阵尚未验收，因此保持预发布。CI已配置VS2022与VS2026构建，配置存在不代表运行通过。后续兼容版本仍需实际验证。

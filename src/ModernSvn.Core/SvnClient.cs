@@ -165,8 +165,12 @@ namespace ModernSvn.Core
         {
             token.ThrowIfCancellationRequested();
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
-            using (var process = new Process())
+            using (var managedProcess = new Process())
             {
+                PasswordInput passwordProcess = null;
+                var process = managedProcess;
+                try
+                {
                 timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
                 string authenticationArguments = authentication == null ? "" : "--username " + QuoteArgument(authentication.UserName) + " --password-from-stdin --no-auth-cache ";
                 process.StartInfo = new ProcessStartInfo(executable, authenticationArguments + arguments)
@@ -175,19 +179,23 @@ namespace ModernSvn.Core
                     RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = authentication != null,
                     StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
                 };
-                try { process.Start(); }
+                try
+                {
+                    if (authentication == null) process.Start();
+                    else { passwordProcess = PasswordInput.Start(executable, authenticationArguments + arguments); process = passwordProcess.Process; }
+                }
                 catch (System.ComponentModel.Win32Exception ex)
                 { throw new InvalidOperationException("无法启动 SVN。请安装命令行客户端并将 svn.exe 加入 PATH，或设置 MODERNSVN_SVN_EXE。", ex); }
                 if (authentication != null)
                 {
                     // EOF terminates the single password; avoid CRT/CLI newline translation differences.
                     byte[] passwordInput = Encoding.UTF8.GetBytes(authentication.Password);
-                    try { await process.StandardInput.BaseStream.WriteAsync(passwordInput, 0, passwordInput.Length).ConfigureAwait(false); }
+                    try { await passwordProcess.Input.WriteAsync(passwordInput, 0, passwordInput.Length).ConfigureAwait(false); }
                     catch (IOException) { /* The process may reject options before reading stdin; report its exit below. */ }
-                    finally { Array.Clear(passwordInput, 0, passwordInput.Length); process.StandardInput.Close(); }
+                    finally { Array.Clear(passwordInput, 0, passwordInput.Length); passwordProcess.Input.Close(); }
                 }
-                var stdout = ReadBoundedAsync(process.StandardOutput, process);
-                var stderr = ReadBoundedAsync(process.StandardError, process);
+                var stdout = ReadBoundedAsync(passwordProcess == null ? process.StandardOutput : passwordProcess.Output, process);
+                var stderr = ReadBoundedAsync(passwordProcess == null ? process.StandardError : passwordProcess.Error, process);
                 using (timeout.Token.Register(() => { try { if (!process.HasExited) process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } }))
                 {
                     await Task.Run(() => process.WaitForExit()).ConfigureAwait(false);
@@ -203,6 +211,8 @@ namespace ModernSvn.Core
                     if (process.ExitCode != 0) throw new InvalidOperationException("SVN 操作失败（" + process.ExitCode + "）：" + error.Trim());
                     return output + (arguments.StartsWith("commit ", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(error) ? "\n" + error : "");
                 }
+                }
+                finally { passwordProcess?.Dispose(); }
             }
         }
 
