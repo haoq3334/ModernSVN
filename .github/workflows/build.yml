@@ -27,6 +27,27 @@ jobs:
           }
           $svnBin | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
           & (Join-Path $svnBin 'svn.exe') --version
+      - name: Enable UTF-8 code page for isolated CI SVN processes
+        shell: pwsh
+        run: |
+          # SVN's narrow argv conversion otherwise loses Chinese paths on English Windows.
+          # Only modify disposable runner tools, never a user's installed executable.
+          $mt = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/mt.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$mt) { throw 'Windows SDK manifest tool missing' }
+          $manifest = Join-Path $env:RUNNER_TEMP 'svn-utf8.manifest'
+          @'
+          <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+            <assemblyIdentity name="ModernSVN.CI.Svn" version="1.0.0.0" type="win32"/>
+            <application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>
+              <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+            </windowsSettings></application>
+          </assembly>
+          '@ | Set-Content $manifest -Encoding utf8
+          foreach ($tool in @('svn.exe','svnadmin.exe','svnserve.exe')) {
+            $exe = Join-Path $env:ProgramFiles "TortoiseSVN/bin/$tool"
+            & $mt.FullName -nologo -manifest $manifest "-outputresource:$exe;#1"
+            if ($LASTEXITCODE -ne 0) { throw "UTF-8 process manifest failed: $tool" }
+          }
       - name: Build VSIX and run isolated SVN tests
         shell: pwsh
         run: |
