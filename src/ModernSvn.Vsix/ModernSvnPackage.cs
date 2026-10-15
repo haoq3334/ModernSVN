@@ -11,7 +11,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace ModernSvn.Vsix
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.12.0")]
+    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.12.1")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideToolWindow(typeof(PendingChangesWindow), Width = 960, Height = 720)]
     [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]
@@ -31,9 +31,9 @@ namespace ModernSvn.Vsix
             AddService(typeof(ModernSvnSccProvider), (container, token, type) => Task.FromResult<object>(SourceControl), true);
             var commands = await GetServiceAsync(typeof(IMenuCommandService)) as OleMenuCommandService;
             if (commands == null) throw new InvalidOperationException("Visual Studio command service unavailable.");
-            commands.AddCommand(new MenuCommand((s, e) => JoinableTaskFactory.RunAsync(OpenAsync).FileAndForget("ModernSVN/Open"),
+            commands.AddCommand(new MenuCommand((s, e) => JoinableTaskFactory.RunAsync(() => RunWindowCommandAsync(OpenAsync)).FileAndForget("ModernSVN/Open"),
                 new CommandID(new Guid("eb7bf83c-cbd9-4b55-8c08-d39e7d175413"), 0x0100)));
-            commands.AddCommand(new MenuCommand((s, e) => JoinableTaskFactory.RunAsync(OpenSelectionAsync).FileAndForget("ModernSVN/Selection"),
+            commands.AddCommand(new MenuCommand((s, e) => JoinableTaskFactory.RunAsync(() => RunWindowCommandAsync(OpenSelectionAsync)).FileAndForget("ModernSVN/Selection"),
                 new CommandID(new Guid("eb7bf83c-cbd9-4b55-8c08-d39e7d175413"), 0x0101)));
             solutionService = await GetServiceAsync(typeof(SVsSolution)) as IVsSolution;
             if (solutionService != null) ErrorHandler.ThrowOnFailure(solutionService.AdviseSolutionEvents(this, out solutionCookie));
@@ -92,11 +92,34 @@ namespace ModernSvn.Vsix
             base.Dispose(disposing);
         }
 
+        private async Task RunWindowCommandAsync(Func<Task> command)
+        {
+            try { await command(); }
+            catch (OperationCanceledException) when (DisposalToken.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                await JoinableTaskFactory.SwitchToMainThreadAsync();
+                var detail = ex.GetBaseException().Message;
+                string diagnostic = "";
+                try
+                {
+                    var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModernSVN", "Logs");
+                    Directory.CreateDirectory(folder);
+                    var path = Path.Combine(folder, "window-load-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".txt");
+                    File.WriteAllText(path, ex.ToString());
+                    diagnostic = "\n诊断日志：" + path;
+                }
+                catch (Exception) { diagnostic = "\n诊断日志无法写入。"; }
+                VsShellUtilities.ShowMessageBox(this, "Pending Changes 未能打开：\n" + detail + diagnostic,
+                    "ModernSVN 窗口加载失败", OLEMSGICON.OLEMSGICON_CRITICAL, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+            }
+        }
+
         private async Task OpenAsync()
         {
             await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
             var window = await ShowToolWindowAsync(typeof(PendingChangesWindow), 0, true, DisposalToken) as PendingChangesWindow;
-            if (window == null) return;
+            if (window == null) throw new InvalidOperationException("Visual Studio 未能创建 Pending Changes 工具窗口。");
             var solution = await GetServiceAsync(typeof(SVsSolution)) as IVsSolution;
             string directory = null, file = null, options = null;
             if (solution != null) ErrorHandler.ThrowOnFailure(solution.GetSolutionInfo(out directory, out file, out options));
@@ -112,7 +135,7 @@ namespace ModernSvn.Vsix
         { Caption = "ModernSVN Pending Changes"; Content = new PendingChangesControl(); }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) ((PendingChangesControl)Content).Shutdown();
+            if (disposing && Content is PendingChangesControl control) control.Shutdown();
             base.Dispose(disposing);
         }
     }

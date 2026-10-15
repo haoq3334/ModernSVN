@@ -17,6 +17,9 @@ $msbuild = Join-Path $installation 'MSBuild/Current/Bin/MSBuild.exe'
 New-Item -ItemType Directory -Force artifacts | Out-Null
 & $msbuild ModernSVN.sln /restore /t:Rebuild /p:Configuration=Release /v:minimal /fl "/flp:logfile=artifacts/build-$Version.log;encoding=UTF-8"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+$windowsPowerShell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+& $windowsPowerShell -NoProfile -STA -File scripts/Test-Window.ps1 -VisualStudioPath $installation -AssemblyPath (Join-Path $PWD 'src/ModernSvn.Vsix/bin/Release/net472/ModernSvn.Vsix.dll') 2>&1 | Tee-Object "artifacts/window-smoke-$Version.log"
+if ($LASTEXITCODE -ne 0) { throw 'Compiled WPF window smoke test failed' }
 $svn = (Get-Command svn.exe -ErrorAction Stop).Source
 $svnadmin = (Get-Command svnadmin.exe -ErrorAction Stop).Source
 $fixture = Join-Path $PWD ('artifacts/stage-' + $Version + '-' + [Guid]::NewGuid().ToString('N'))
@@ -44,6 +47,8 @@ try { $keys = @(); foreach ($entry in $resources) { $keys += $entry.Key }; if ($
 $digest = (Get-FileHash "$releaseDir/$artifactName" -Algorithm SHA256).Hash.ToLowerInvariant()
 "$digest  $artifactName" | Set-Content "$releaseDir/SHA256SUMS.txt" -Encoding ascii
 Get-Content "artifacts/tests-$Version.log" | Where-Object { $_ -notlike 'Fixture retained:*' } | Set-Content "$releaseDir/tests.txt" -Encoding utf8
+Copy-Item "artifacts/window-smoke-$Version.log" "$releaseDir/window-smoke.txt"
 @("Release build succeeded: $Version", 'VSIX DLLs, dependency, pkgdef, manifest version, menu resource: PASS',
+  'Compiled WPF construction, layout, refresh command and row menu smoke: PASS',
   'IDE installation/UI acceptance: NOT EXECUTED', "SHA256: $digest") | Set-Content "$releaseDir/verification.txt" -Encoding utf8
 Write-Output "Stage $Version built and tested; publish only after reviewing release notes."

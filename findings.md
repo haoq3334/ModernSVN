@@ -71,6 +71,8 @@
 参考 https://learn.microsoft.com/en-us/visualstudio/extensibility/internals/registration-and-selection-source-control-vspackage 和 https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.shell.interop.ivssccmanager2 。项目系统 glyph 支持需宿主验收，未复制上游图标/服务框架。仓库浏览等未约定扩展接口返回 E_NOTIMPL，而不是伪装成功。
 # 0.10.0 验证发现
 
+0.12.1故障：0.12.0使用字符串ApplicationCommands.Refresh；该命令不存在，BAML运行时CommandConverter抛出NotSupportedException并包装为XamlParseException，编译及SVN集成检查未发现。使用STA进程实例化编译后PendingChangesControl已复现。改为x:Static NavigationCommands.Refresh后构造/布局、命令解析、状态行菜单创建3项检查通过；Build-Stage现在强制执行该检查，不代替真实VS界面验收。菜单异常现在显示用户错误提示并写本地诊断日志。
+
 0.12用户要求：用图标替换部分文字按钮，提供记录右键菜单。图标采用Windows系统Segoe MDL2 Assets字体而非复制上游资源，每个按钮保留ToolTip和自动化名称。逐行菜单通过ContextMenu.PlacementTarget获取当前DataGridRow，不改动复选框集合；批量仍从勾选项菜单执行。撤销/删除等继续沿用确认和后端校验。
 
 0.11：根控件原有650x560最小尺寸可能使窄停靠区域裁切。改为较小宿主最小尺寸、内部最小工作区和双向滚动，列表仍保留最小可见高度。输入框/表头/列表背景使用VS动态主题资源，选中行使用系统高亮资源；不能由XAML编译推断所有主题/DPI验收通过。

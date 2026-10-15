@@ -63,4 +63,5 @@ jobs:
             releases/*/verification.txt
             artifacts/build-*.log
             artifacts/tests-*.log
+            artifacts/window-smoke-*.log
           retention-days: 14

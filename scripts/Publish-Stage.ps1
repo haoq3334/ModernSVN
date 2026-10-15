@@ -38,7 +38,9 @@ if (!$release) {
         body=(Get-Content $notesFile -Raw); draft=$false; prerelease=$true} | ConvertTo-Json
     $release = Invoke-RestMethod -Method Post "$api/releases" -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
 }
-foreach ($name in @($artifactName,'SHA256SUMS.txt','RELEASE_NOTES.md','tests.txt','verification.txt')) {
+$assetNames = @($artifactName,'SHA256SUMS.txt','RELEASE_NOTES.md','tests.txt','verification.txt')
+if (Test-Path "$releaseDir/window-smoke.txt") { $assetNames += 'window-smoke.txt' }
+foreach ($name in $assetNames) {
     if ($release.assets.name -contains $name) { continue }
     $endpoint = $release.upload_url.Split('{')[0] + '?name=' + [Uri]::EscapeDataString($name)
     $asset = Invoke-RestMethod -Method Post $endpoint -Headers $headers -ContentType 'application/octet-stream' -InFile "$releaseDir/$name"
