@@ -1,5 +1,9 @@
 # 0.10.2 跨版本构建结果
 
+## 0.12.1 窗口打不开修复
+
+源码8e0d81f的[运行38742981554](https://github.com/haoq3334/ModernSVN/actions/runs/38742981554)通过VS2022和VS2026构建，包含86项SVN回归及新增3项编译WPF初始化/布局、命令解析、记录菜单创建检查。该检查能覆盖0.12.0的运行时CommandConverter异常，仍不代替真实IDE全部交互验收。
+
 ## 0.12.0 更新
 
 源码ae8e3c0的[运行38728901013](https://github.com/haoq3334/ModernSVN/actions/runs/38728901013)中，VS2022及VS2026两个job均success，各86项检查通过。新图标及右键菜单的实际宿主交互仍待验收；CI覆盖构建和后端回归。
