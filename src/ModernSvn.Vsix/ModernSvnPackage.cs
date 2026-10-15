@@ -11,7 +11,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace ModernSvn.Vsix
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.10.2")]
+    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.11.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideToolWindow(typeof(PendingChangesWindow), Width = 960, Height = 720)]
     [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]

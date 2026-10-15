@@ -71,6 +71,8 @@
 参考 https://learn.microsoft.com/en-us/visualstudio/extensibility/internals/registration-and-selection-source-control-vspackage 和 https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.shell.interop.ivssccmanager2 。项目系统 glyph 支持需宿主验收，未复制上游图标/服务框架。仓库浏览等未约定扩展接口返回 E_NOTIMPL，而不是伪装成功。
 # 0.10.0 验证发现
 
+0.11：根控件原有650x560最小尺寸可能使窄停靠区域裁切。改为较小宿主最小尺寸、内部最小工作区和双向滚动，列表仍保留最小可见高度。输入框/表头/列表背景使用VS动态主题资源，选中行使用系统高亮资源；不能由XAML编译推断所有主题/DPI验收通过。
+
 0.10.2：检查Microsoft Framework参考源码Process.cs确认重定向stdin会以Console.InputEncoding创建StreamWriter并启用AutoFlush（https://github.com/microsoft/referencesource/blob/main/System/services/monitoring/system/diagnosticts/Process.cs）。认证现用直接原生字节管道，避开其BOM；测试进程强制UTF-8 BOM输入编码后86项检查通过。CI仅对一次性工具应用UTF-8清单，依据：https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page。
 
 中文密码默认StreamWriter/系统代码页传递失败，UTF-8字节stdin通过真实svnserve验证。菜单在SDK17.14、资源、绑定路径及配置刷新后恢复，不能断言唯一原因。切换provider会关闭解决方案；小浮动窗口挤压列表，已调整尺寸但最后布局仍待界面复验。后端检查不代替完整宿主验收。

@@ -39,16 +39,16 @@ namespace ModernSvn.Vsix
         {
             if (committing || refresh != null) return;
             autoRefreshTimer.Stop();
-            var dialog = new Window { Title = "ModernSVN 设置与会话认证", Width = 620, Height = 530, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+            var dialog = new Window { Title = "ModernSVN 设置与会话认证", Width = 620, Height = 530, MinWidth = 420, MinHeight = 300, WindowStartupLocation = WindowStartupLocation.CenterScreen };
             var panel = new StackPanel { Margin = new Thickness(16) };
-            Func<string, string, TextBox> field = (label, value) => { panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 8, 0, 3) }); var input = new TextBox { Text = value }; panel.Children.Add(input); return input; };
+            Func<string, string, TextBox> field = (label, value) => { panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 3) }); var input = new TextBox { Text = value }; System.Windows.Automation.AutomationProperties.SetName(input, label); panel.Children.Add(input); return input; };
             var executable = field("SVN 可执行文件（认证需要 SVN 1.10+）", settings.Executable);
             var recovery = field("恢复副本目录（不能位于被操作的工作副本内）", settings.RecoveryDirectory);
             var interval = field("自动刷新间隔（2～300 秒；窗口可见且无勾选时）", settings.RefreshSeconds.ToString());
             var auto = new CheckBox { Content = "启用自动刷新", IsChecked = settings.AutoRefresh, Margin = new Thickness(0, 8, 0, 0) }; panel.Children.Add(auto);
             var username = field("会话用户名（留空恢复 SVN 已有认证缓存）", "");
             panel.Children.Add(new TextBlock { Text = "密码（仅内存，通过标准输入传递，不保存）", Margin = new Thickness(0, 8, 0, 3) });
-            var password = new PasswordBox(); panel.Children.Add(password);
+            var password = new PasswordBox(); System.Windows.Automation.AutomationProperties.SetName(password, "会话密码（仅内存保存）"); panel.Children.Add(password);
             var notice = new TextBlock { Text = "不绕过证书验证；本窗口不读取或导出 SVN 缓存密码。非秘密设置保存在本地 settings.xml。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) }; panel.Children.Add(notice);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var cancel = new Button { Content = "取消", IsCancel = true, Padding = new Thickness(14, 5, 14, 5) };
@@ -67,7 +67,7 @@ namespace ModernSvn.Vsix
                 }
                 catch (Exception ex) { notice.Text = ex.Message; }
             };
-            buttons.Children.Add(cancel); buttons.Children.Add(save); panel.Children.Add(buttons); dialog.Content = panel;
+            buttons.Children.Add(cancel); buttons.Children.Add(save); panel.Children.Add(buttons); dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             ThemeDialog(dialog);
             var owner = Window.GetWindow(this); if (owner != null) dialog.Owner = owner;
             if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(PathInput.Text)) await LoadPathAsync(PathInput.Text);
@@ -83,6 +83,10 @@ namespace ModernSvn.Vsix
             style.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension(VsBrushes.ToolWindowBackgroundKey)));
             style.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension(VsBrushes.ToolWindowTextKey)));
             dialog.Resources.Add(typeof(TextBox), style);
+            var passwordStyle = new Style(typeof(PasswordBox));
+            passwordStyle.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension(VsBrushes.ToolWindowBackgroundKey)));
+            passwordStyle.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension(VsBrushes.ToolWindowTextKey)));
+            dialog.Resources.Add(typeof(PasswordBox), passwordStyle);
         }
         public async Task SetContextAsync(string path)
         {
