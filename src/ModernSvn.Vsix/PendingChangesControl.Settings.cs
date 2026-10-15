@@ -5,6 +5,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio;
+using Microsoft.VisualStudio.Shell.Interop;
 using ModernSvn.Core;
 
 namespace ModernSvn.Vsix
@@ -84,7 +86,9 @@ namespace ModernSvn.Vsix
         }
         public async Task SetContextAsync(string path)
         {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             contextEpoch++; Cancel();
+            ModernSvnPackage.SourceControl?.Publish(null);
             if (committing) { pendingContext = path ?? ""; return; }
             currentCopy = null;
             if (string.IsNullOrWhiteSpace(path)) { PathInput.Clear(); StatusGrid.ItemsSource = null; RootLabel.Text = "未打开解决方案；可手动输入目录。"; ActionsPanel.IsEnabled = false; CommitButton.IsEnabled = false; return; }
@@ -92,5 +96,15 @@ namespace ModernSvn.Vsix
         }
         public void Shutdown()
         { disposed = true; autoRefreshTimer?.Stop(); Cancel(); }
+
+        private void EnableProvider_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!Confirm("启用 ModernSVN provider", "将当前 Visual Studio 的源代码管理 provider 切换为 ModernSVN。\n仅主动选择时切换；不改写 .sln 绑定。状态图标来自后台缓存，不在 UI 线程启动 SVN。")) return;
+            var registration = Package.GetGlobalService(typeof(IVsRegisterScciProvider)) as IVsRegisterScciProvider;
+            if (registration == null) { Message.Text = "Visual Studio 未提供源代码管理注册服务。"; return; }
+            int hr = registration.RegisterSourceControlProvider(new Guid(ModernSvnSccProvider.ProviderId));
+            Message.Text = ErrorHandler.Succeeded(hr) ? "ModernSVN provider 已选择；刷新状态以更新图标。" : "切换 provider 失败：0x" + hr.ToString("X8");
+        }
     }
 }

@@ -63,3 +63,9 @@
 不将密码写入配置/CLI 参数：通过 SVN 1.10+ 的 --password-from-stdin 和 --no-auth-cache，仅保存非秘密偏好。认证失败 stderr 脱敏；XML 状态不进行全局替换，避免短密码破坏 XML。受控 svnserve（127.0.0.1 随机端口）测试真实认证和客户端取消，测试配置/密码均为隔离虚构数据。
 
 自动刷新仅在可见/无勾选/无操作时执行，不丢用户选择、不覆盖结果记录。解决方案切换使用 epoch+挂起上下文，旧操作结束不得重新加载旧根目录。SCC provider 按微软接口文档独立实现，不复制 AnkhSVN 服务框架。
+
+## 0.9 SCC provider
+
+依据微软 Registration and Selection / IVsSccManager2 文档及 SDK 接口签名独立实现三 GUID 注册（包、provider、服务）。不设置 SourceControlProviders 默认值，只有用户主动选择才启用。IVsSccManager2 查询内存快照，默认 status 不含干净文件，故另用 verbose 状态快照区分正常与未知；无缓存项不假定为受控。
+
+参考 https://learn.microsoft.com/en-us/visualstudio/extensibility/internals/registration-and-selection-source-control-vspackage 和 https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.shell.interop.ivssccmanager2 。项目系统 glyph 支持需宿主验收，未复制上游图标/服务框架。仓库浏览等未约定扩展接口返回 E_NOTIMPL，而不是伪装成功。

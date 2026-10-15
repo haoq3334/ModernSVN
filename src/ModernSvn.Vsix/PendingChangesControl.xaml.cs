@@ -185,6 +185,21 @@ namespace ModernSvn.Vsix
                 if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("请输入工作副本内的本地目录。");
                 var copy = await client.ReadAsync(path, request.Token);
                 if (refresh != request) return;
+                if (ModernSvnPackage.SourceControl?.Active == true)
+                {
+                    try
+                    {
+                        var snapshot = await client.ReadSnapshotAsync(copy.Root, request.Token);
+                        if (refresh != request) return;
+                        ModernSvnPackage.SourceControl.Publish(snapshot);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception)
+                    {
+                        await Microsoft.VisualStudio.Shell.ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                        if (refresh == request) ModernSvnPackage.SourceControl.Publish(null);
+                    }
+                }
                 StatusGrid.ItemsSource = copy.Entries;
                 currentCopy = copy;
                 int conflicts = copy.Entries.Count(x => x.Item == "conflicted" || x.Properties == "conflicted" || x.TreeConflicted);

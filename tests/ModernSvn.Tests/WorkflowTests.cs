@@ -120,6 +120,10 @@ internal static class WorkflowTests
         Reject(() => client.ResolveAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult(), "Resolve refuses non-conflicted target");
         var journal = OperationJournal.Record(wc, "test operation", "result preserved", true, Path.Combine(fixture, "logs"));
         Check(System.Xml.Linq.XDocument.Load(journal).Root.Element("result").Value == "result preserved", "Operation journal persists result metadata");
+        var snapshot = client.ReadSnapshotAsync(wc, CancellationToken.None).Result;
+        Check(snapshot.Glyph(b) == SvnGlyphKind.Changed && snapshot.Glyph(newFile) == SvnGlyphKind.Clean, "Verbose status snapshot distinguishes clean and changed files");
+        Check(snapshot.Glyph(preview) == SvnGlyphKind.Unversioned, "Status snapshot identifies unversioned item");
+        Check(snapshot.Glyph(Path.Combine(fixture, "outside.txt")) == SvnGlyphKind.None, "Status snapshot does not invent status outside cache");
         return passed;
     }
 }

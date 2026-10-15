@@ -1,0 +1,4 @@
+Release build succeeded: 0.9.0
+VSIX DLLs, dependency, pkgdef, manifest version, menu resource: PASS
+IDE installation/UI acceptance: NOT EXECUTED
+SHA256: 4b8755337d22d7794aa00da221720c8d28356f8ee93e74c0f6771b0533e32b90

@@ -28,6 +28,7 @@
         <Button Content="撤销修改…" Click="Revert_Click" Padding="10,4" Margin="6,0,0,0"/>
         <Button Content="查看差异" Click="Diff_Click" Padding="10,4" Margin="6,0,0,0"/>
         <Button Content="标记已解决…" Click="Resolve_Click" Padding="10,4" Margin="6,0,0,0"/>
+        <Button Content="启用 SVN 状态图标" Click="EnableProvider_Click" Padding="10,4" Margin="6,0,0,0"/>
       </WrapPanel>
       <Button Content="设置与会话认证…" Click="Settings_Click" HorizontalAlignment="Left" Padding="10,4" Margin="0,0,0,8"/>
       <TextBlock Text="提交说明（仅提交勾选的独立文件；请先保存编辑器文件）" TextWrapping="Wrap"/>
