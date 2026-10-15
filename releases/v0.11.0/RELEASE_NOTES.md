@@ -6,3 +6,5 @@ feat: ModernSVN v0.11.0 窗口适配、主题与键盘访问
 - 设置窗口支持缩小后滚动，输入框增加辅助标签，密码框适配主题。
 
 本机Release构建成功，86项真实隔离SVN检查通过。已安装到VS2026独立实验配置并核对0.11.0清单；完整窗口/主题/DPI和VS2022实际安装仍待验收。CI结果另行记录。保持预发布，继承外部SVN Unicode支持边界。
+
+最终CI：VS2022与VS2026均success，各86项检查通过：https://github.com/haoq3334/ModernSVN/actions/runs/38726325028。实际窗口部分观察与最终复验限制见docs/ide-0.11-results.md。

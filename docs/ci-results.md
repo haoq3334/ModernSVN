@@ -1,5 +1,9 @@
 # 0.10.2 跨版本构建结果
 
+## 0.11.0 更新
+
+源码a90923e的[运行38726325028](https://github.com/haoq3334/ModernSVN/actions/runs/38726325028)中，VS2022与VS2026两个job均success，各86项检查通过。此为当前版本结果；下文保留0.10.2诊断历史与工具条件。
+
 运行：https://github.com/haoq3334/ModernSVN/actions/runs/38721817901
 
 源码提交：8fdcee7。windows-2022（VS2022）和windows-2025-vs2026（VS2026）均成功构建，各86项隔离检查通过，构建证据保存在对应Actions artifacts。

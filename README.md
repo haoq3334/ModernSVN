@@ -28,7 +28,7 @@ SCC provider 需手动选择，切换可能关闭当前解决方案，请先保�
 
 本机 Release 构建0警告0错误，86项隔离 SVN/集成检查通过，包括中文路径、提交范围、移动/复制、撤销副本、冲突、真实中文密码认证及取消。产物在 releases/v0.11.0。该版认证使用直接字节管道，避免Framework自动stdin写入器的编码标记，包含UTF-8 BOM宿主条件回归。
 
-0.10.2已通过VS2022与VS2026的CI构建及各86项检查，详见[历史运行结果](https://github.com/haoq3334/ModernSVN/actions/runs/38721817901)及docs/ci-results.md。0.11.0本机构建和86项检查通过，跨版本CI结果另行补充。英文runner使用一次性UTF-8 SVN进程清单，工具条件不可省略。
+0.11.0本机及VS2022与VS2026的CI构建均成功，各86项检查通过，详见[运行结果](https://github.com/haoq3334/ModernSVN/actions/runs/38726325028)及docs/ci-results.md。英文runner使用一次性UTF-8 SVN进程清单，工具条件不可省略。
 
 0.11.0改善窄窗口滚动、深色列表及输入框、Alt+R刷新和Alt+C提交预览，并提供包含路径的辅助功能标签。实际在实验实例观察到440像素浮动窗口列表和滚动条，完整主题/DPI矩阵仍待验。
 
