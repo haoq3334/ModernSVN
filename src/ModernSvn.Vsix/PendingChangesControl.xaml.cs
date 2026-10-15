@@ -13,8 +13,8 @@ namespace ModernSvn.Vsix
         private CancellationTokenSource refresh;
         private WorkingCopy currentCopy;
         private bool committing;
-        private readonly SvnClient client = new SvnClient(Environment.GetEnvironmentVariable("MODERNSVN_SVN_EXE") ?? "svn.exe");
-        public PendingChangesControl() { InitializeComponent(); }
+        private SvnClient client;
+        public PendingChangesControl() { InitializeComponent(); InitializeConfiguration(); }
         public void Cancel() { refresh?.Cancel(); }
         private void Cancel_Click(object sender, RoutedEventArgs e) { Cancel(); }
         // WPF routed event requires void; LoadPathAsync handles failures for display.
@@ -31,13 +31,17 @@ namespace ModernSvn.Vsix
             CommitPlan plan;
             committing = true; var preparation = new CancellationTokenSource(); refresh = preparation;
             ActionsPanel.IsEnabled = false; CommitButton.IsEnabled = false; StatusGrid.IsEnabled = false; RefreshButton.IsEnabled = false; CancelButton.IsEnabled = true;
+            PathInput.IsEnabled = false; CommitMessage.IsEnabled = false;
             try { plan = await client.PrepareCommitAsync(rootBeforePlan, paths, preparation.Token); }
             catch (Exception ex) { Message.Text = ex.Message; return; }
             finally
             {
                 refresh = null; preparation.Dispose(); committing = false;
                 ActionsPanel.IsEnabled = true; CommitButton.IsEnabled = true; StatusGrid.IsEnabled = true; RefreshButton.IsEnabled = true; CancelButton.IsEnabled = false;
+                PathInput.IsEnabled = true; CommitMessage.IsEnabled = true;
+                if (pendingContext != null) { var nextContext = pendingContext; pendingContext = null; await SetContextAsync(nextContext); }
             }
+            if (disposed || currentCopy == null || !string.Equals(currentCopy.Root, rootBeforePlan, StringComparison.OrdinalIgnoreCase)) return;
             await RunWriteAsync("提交", "目录递归变化以及所需新增父目录/移动另一端均已展开。以下为实际目标（未版本化项不会自动添加）：\n"
                 + string.Join("\n", plan.Targets) + "\n\n提交说明：\n" + message,
                 (root, token) => client.CommitAsync(root, paths, message, token, plan.Targets), true);
@@ -83,6 +87,7 @@ namespace ModernSvn.Vsix
             if (paths.Length == 0 && StatusGrid.SelectedItem is StatusEntry entry) paths = new[] { entry.Path };
             if (paths.Length == 0) { Message.Text = "请勾选目标或选中一行。"; return; }
             var root = currentCopy.Root;
+            var readEpoch = contextEpoch;
             committing = true;
             var request = new CancellationTokenSource(); refresh = request;
             RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; StatusGrid.IsEnabled = false;
@@ -91,10 +96,12 @@ namespace ModernSvn.Vsix
             {
                 Message.Text = "读取差异中…";
                 var diff = await client.DiffAsync(root, paths, request.Token);
+                if (disposed || readEpoch != contextEpoch) return;
                 var viewer = new Window { Title = "ModernSVN 差异（只读）", Width = 1050, Height = 720, WindowStartupLocation = WindowStartupLocation.CenterScreen };
                 viewer.Content = new TextBox { Text = diff, IsReadOnly = true, AcceptsReturn = true, AcceptsTab = true,
                     FontFamily = new System.Windows.Media.FontFamily("Consolas"), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
                 var owner = Window.GetWindow(this); if (owner != null) viewer.Owner = owner;
+                ThemeDialog(viewer);
                 viewer.Show(); Message.Text = "差异已打开，只读；可选择复制。";
             }
             catch (OperationCanceledException) { Message.Text = "差异读取已取消。"; }
@@ -104,6 +111,7 @@ namespace ModernSvn.Vsix
                 refresh = null; request.Dispose(); committing = false;
                 RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; StatusGrid.IsEnabled = true;
                 CommitButton.IsEnabled = currentCopy != null; ActionsPanel.IsEnabled = currentCopy != null; CancelButton.IsEnabled = false;
+                if (!disposed && pendingContext != null) { var nextContext = pendingContext; pendingContext = null; await SetContextAsync(nextContext); }
             }
         }
 #pragma warning restore VSTHRD100
@@ -112,6 +120,7 @@ namespace ModernSvn.Vsix
         {
             if (committing || refresh != null || currentCopy == null) return;
             var root = currentCopy.Root;
+            var epoch = contextEpoch;
             if (!Confirm("确认 SVN " + title, "工作副本：" + root + "\n\n" + details)) return;
             committing = true;
             var request = new CancellationTokenSource(); refresh = request;
@@ -134,6 +143,11 @@ namespace ModernSvn.Vsix
             }
             try { result += "\n操作记录：" + OperationJournal.Record(root, title, result, succeeded); }
             catch (Exception ex) { result += "\n操作记录未能保存：" + ex.Message; }
+            if (disposed) return;
+            if (epoch != contextEpoch)
+            {
+                var next = pendingContext; pendingContext = null; await SetContextAsync(next); return;
+            }
             await LoadPathAsync(root);
             Message.Text = result + "\n\n刷新结果：" + Message.Text;
         }
@@ -149,13 +163,14 @@ namespace ModernSvn.Vsix
             buttons.Children.Add(cancel); buttons.Children.Add(accept); DockPanel.SetDock(buttons, Dock.Bottom); panel.Children.Add(buttons);
             panel.Children.Add(new TextBox { Text = details, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             dialog.Content = panel;
+            ThemeDialog(dialog);
             var owner = Window.GetWindow(this); if (owner != null) dialog.Owner = owner;
             return dialog.ShowDialog() == true;
         }
 
-        public async Task LoadPathAsync(string path)
+        public async Task LoadPathAsync(string path, bool quiet = false)
         {
-            if (committing) return;
+            if (committing || disposed) return;
             Cancel();
             var request = new CancellationTokenSource();
             refresh = request;
@@ -163,7 +178,8 @@ namespace ModernSvn.Vsix
             RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; CancelButton.IsEnabled = true;
             CommitButton.IsEnabled = false; currentCopy = null;
             ActionsPanel.IsEnabled = false;
-            StatusGrid.ItemsSource = null; RootLabel.Text = "正在检测工作副本…"; Message.Text = "读取中…";
+            if (!quiet) { StatusGrid.ItemsSource = null; RootLabel.Text = "正在检测工作副本…"; Message.Text = "读取中…"; }
+            var previousMessage = Message.Text;
             try
             {
                 if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("请输入工作副本内的本地目录。");
@@ -173,11 +189,13 @@ namespace ModernSvn.Vsix
                 currentCopy = copy;
                 int conflicts = copy.Entries.Count(x => x.Item == "conflicted" || x.Properties == "conflicted" || x.TreeConflicted);
                 RootLabel.Text = "工作副本根目录：" + copy.Root;
+                if (quiet) RootLabel.Text += " （自动刷新 " + DateTime.Now.ToString("HH:mm:ss") + "）";
                 Message.Text = copy.Entries.Count == 0 ? "工作副本无本地更改。" : copy.Entries.Count + " 项本地状态；包含未版本化项，不包含 ignored。";
                 if (conflicts > 0) Message.Text += " 存在 " + conflicts + " 项冲突，需要处理后再提交/更新。";
+                if (quiet) Message.Text = previousMessage;
             }
-            catch (OperationCanceledException) { if (refresh == request) { RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
-            catch (Exception ex) { if (refresh == request) { RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; } }
+            catch (OperationCanceledException) { if (refresh == request) { StatusGrid.ItemsSource = null; RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
+            catch (Exception ex) { if (refresh == request) { StatusGrid.ItemsSource = null; RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; } }
             finally
             {
                 if (refresh == request) { refresh = null; RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; CancelButton.IsEnabled = false; CommitButton.IsEnabled = currentCopy != null; ActionsPanel.IsEnabled = currentCopy != null; }

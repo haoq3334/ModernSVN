@@ -121,6 +121,7 @@ internal static class Program
             Check(client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Item == "conflicted"), "real two-working-copy text conflict created");
             Reject(() => client.CommitAsync(wc, new[] { tracked }, "conflict", CancellationToken.None).GetAwaiter().GetResult(), "real conflicted target rejected before commit");
             passed += WorkflowTests.Run(svn, admin, fixture);
+            passed += AuthenticationTests.Run(svn, admin, fixture);
             Console.WriteLine(passed + " checks passed."); return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }

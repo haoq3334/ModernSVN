@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.Design;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,12 +11,15 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace ModernSvn.Vsix
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.7.0")]
+    [InstalledProductRegistration("ModernSVN", "SVN Pending Changes", "0.8.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideToolWindow(typeof(PendingChangesWindow))]
+    [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]
     [Guid("9609b50e-137e-4367-a7e1-9232f6ae3520")]
-    public sealed class ModernSvnPackage : AsyncPackage
+    public sealed class ModernSvnPackage : AsyncPackage, IVsSolutionEvents
     {
+        private IVsSolution solutionService;
+        private uint solutionCookie;
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
             await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
@@ -23,6 +27,59 @@ namespace ModernSvn.Vsix
             if (commands == null) throw new InvalidOperationException("Visual Studio command service unavailable.");
             commands.AddCommand(new MenuCommand((s, e) => JoinableTaskFactory.RunAsync(OpenAsync).FileAndForget("ModernSVN/Open"),
                 new CommandID(new Guid("eb7bf83c-cbd9-4b55-8c08-d39e7d175413"), 0x0100)));
+            commands.AddCommand(new MenuCommand((s, e) => JoinableTaskFactory.RunAsync(OpenSelectionAsync).FileAndForget("ModernSVN/Selection"),
+                new CommandID(new Guid("eb7bf83c-cbd9-4b55-8c08-d39e7d175413"), 0x0101)));
+            solutionService = await GetServiceAsync(typeof(SVsSolution)) as IVsSolution;
+            if (solutionService != null) ErrorHandler.ThrowOnFailure(solutionService.AdviseSolutionEvents(this, out solutionCookie));
+        }
+
+        private async Task OpenSelectionAsync()
+        {
+            await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+            var selection = await GetServiceAsync(typeof(SVsShellMonitorSelection)) as IVsMonitorSelection;
+            string selected = null;
+            IntPtr hierarchyPointer = IntPtr.Zero, containerPointer = IntPtr.Zero;
+            try
+            {
+                if (selection != null && ErrorHandler.Succeeded(selection.GetCurrentSelection(out hierarchyPointer, out var item, out var multiple, out containerPointer)) && hierarchyPointer != IntPtr.Zero)
+                {
+                    var hierarchy = Marshal.GetObjectForIUnknown(hierarchyPointer) as IVsHierarchy;
+                    if (hierarchy != null && multiple == null) hierarchy.GetCanonicalName(item, out selected);
+                }
+            }
+            finally { if (hierarchyPointer != IntPtr.Zero) Marshal.Release(hierarchyPointer); if (containerPointer != IntPtr.Zero) Marshal.Release(containerPointer); }
+            await OpenAsync();
+            var pane = FindToolWindow(typeof(PendingChangesWindow), 0, false) as PendingChangesWindow;
+            if (pane != null && !string.IsNullOrWhiteSpace(selected)) await ((PendingChangesControl)pane.Content).SelectContextPathAsync(selected);
+        }
+
+        private void NotifySolution(bool closed)
+        {
+            JoinableTaskFactory.RunAsync(async () =>
+            {
+                await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+                var pane = FindToolWindow(typeof(PendingChangesWindow), 0, false) as PendingChangesWindow;
+                if (pane == null) return;
+                string directory = null, file = null, options = null;
+                if (!closed && solutionService != null) solutionService.GetSolutionInfo(out directory, out file, out options);
+                await ((PendingChangesControl)pane.Content).SetContextAsync(directory);
+            }).FileAndForget("ModernSVN/Solution");
+        }
+        public int OnAfterOpenSolution(object reserved, int isNew) { NotifySolution(false); return VSConstants.S_OK; }
+        public int OnAfterCloseSolution(object reserved) { NotifySolution(true); return VSConstants.S_OK; }
+        public int OnAfterOpenProject(IVsHierarchy hierarchy, int added) => VSConstants.S_OK;
+        public int OnQueryCloseProject(IVsHierarchy hierarchy, int removing, ref int cancel) => VSConstants.S_OK;
+        public int OnBeforeCloseProject(IVsHierarchy hierarchy, int removed) => VSConstants.S_OK;
+        public int OnAfterLoadProject(IVsHierarchy stub, IVsHierarchy real) => VSConstants.S_OK;
+        public int OnQueryUnloadProject(IVsHierarchy hierarchy, ref int cancel) => VSConstants.S_OK;
+        public int OnBeforeUnloadProject(IVsHierarchy real, IVsHierarchy stub) => VSConstants.S_OK;
+        public int OnQueryCloseSolution(object reserved, ref int cancel) => VSConstants.S_OK;
+        public int OnBeforeCloseSolution(object reserved) => VSConstants.S_OK;
+        protected override void Dispose(bool disposing)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (disposing && solutionCookie != 0 && solutionService != null) solutionService.UnadviseSolutionEvents(solutionCookie);
+            base.Dispose(disposing);
         }
 
         private async Task OpenAsync()
@@ -34,7 +91,7 @@ namespace ModernSvn.Vsix
             string directory = null, file = null, options = null;
             if (solution != null) ErrorHandler.ThrowOnFailure(solution.GetSolutionInfo(out directory, out file, out options));
             var control = (PendingChangesControl)window.Content;
-            if (!string.IsNullOrWhiteSpace(directory)) await control.LoadPathAsync(directory);
+            if (!string.IsNullOrWhiteSpace(directory)) await control.SetContextAsync(directory);
         }
     }
 
@@ -45,7 +102,7 @@ namespace ModernSvn.Vsix
         { Caption = "ModernSVN Pending Changes"; Content = new PendingChangesControl(); }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) ((PendingChangesControl)Content).Cancel();
+            if (disposing) ((PendingChangesControl)Content).Shutdown();
             base.Dispose(disposing);
         }
     }

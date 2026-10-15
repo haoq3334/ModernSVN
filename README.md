@@ -1,5 +1,7 @@
 # ModernSVN 0.2 — 选择性 Commit 预览
 
+**0.8.0** 新增解决方案资源管理器右键入口、自动刷新、解决方案切换保护和“设置与会话认证”。交互认证需 SVN 1.10+，密码仅内存并通过 stdin 传递，非秘密偏好保存到 `%LOCALAPPDATA%/ModernSVN/settings.xml`。[下载 0.8.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.8.0)。
+
 **0.7.0** 支持目录/复制/移动提交：确认前展示实际展开范围，执行前再检查。新增“标记已解决…”（手工编辑后保留 working）、移动双方撤销和 `%LOCALAPPDATA%/ModernSVN/Logs` 操作记录。[下载 0.7.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.7.0)。下方旧阶段限制由本条更新。
 
 **0.6.0** 新增“查看差异”：勾选或选中一行，打开只读统一差异（含属性）；未版本化文件为内容预览，二进制/过大文件显示提示。[下载 0.6.0](https://github.com/haoq3334/ModernSVN/releases/tag/v0.6.0)。

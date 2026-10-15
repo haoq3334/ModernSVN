@@ -49,10 +49,12 @@ namespace ModernSvn.Core
     {
         private readonly string executable;
         private readonly string recoveryDirectory;
-        public SvnClient(string executable = "svn.exe", string recoveryDirectory = null)
+        private readonly SvnAuthentication authentication;
+        public SvnClient(string executable = "svn.exe", string recoveryDirectory = null, SvnAuthentication authentication = null)
         {
             this.executable = executable;
             this.recoveryDirectory = recoveryDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModernSVN", "Recovery");
+            this.authentication = authentication;
         }
 
         public async Task<WorkingCopy> ReadAsync(string path, CancellationToken cancellationToken)
@@ -164,28 +166,56 @@ namespace ModernSvn.Core
             using (var process = new Process())
             {
                 timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
-                process.StartInfo = new ProcessStartInfo(executable, arguments)
+                string authenticationArguments = authentication == null ? "" : "--username " + QuoteArgument(authentication.UserName) + " --password-from-stdin --no-auth-cache ";
+                process.StartInfo = new ProcessStartInfo(executable, authenticationArguments + arguments)
                 {
                     UseShellExecute = false, CreateNoWindow = true,
-                    RedirectStandardOutput = true, RedirectStandardError = true,
+                    RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = authentication != null,
                     StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
                 };
                 try { process.Start(); }
                 catch (System.ComponentModel.Win32Exception ex)
                 { throw new InvalidOperationException("无法启动 SVN。请安装命令行客户端并将 svn.exe 加入 PATH，或设置 MODERNSVN_SVN_EXE。", ex); }
-                var stdout = process.StandardOutput.ReadToEndAsync();
-                var stderr = process.StandardError.ReadToEndAsync();
+                if (authentication != null)
+                {
+                    try { await process.StandardInput.WriteLineAsync(authentication.Password).ConfigureAwait(false); }
+                    catch (IOException) { /* The process may reject options before reading stdin; report its exit below. */ }
+                    finally { process.StandardInput.Close(); }
+                }
+                var stdout = ReadBoundedAsync(process.StandardOutput, process);
+                var stderr = ReadBoundedAsync(process.StandardError, process);
                 using (timeout.Token.Register(() => { try { if (!process.HasExited) process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } }))
                 {
                     await Task.Run(() => process.WaitForExit()).ConfigureAwait(false);
                     var output = await stdout.ConfigureAwait(false);
                     var error = await stderr.ConfigureAwait(false);
+                    if (authentication != null)
+                    {
+                        if (!arguments.Contains(" --xml ")) output = authentication.Redact(output);
+                        error = authentication.Redact(error);
+                    }
                     token.ThrowIfCancellationRequested();
                     if (timeout.IsCancellationRequested) throw new TimeoutException("SVN 操作超过 " + seconds + " 秒。");
                     if (process.ExitCode != 0) throw new InvalidOperationException("SVN 操作失败（" + process.ExitCode + "）：" + error.Trim());
                     return output + (arguments.StartsWith("commit ", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(error) ? "\n" + error : "");
                 }
             }
+        }
+
+        private static async Task<string> ReadBoundedAsync(StreamReader reader, Process process)
+        {
+            var text = new StringBuilder(); var buffer = new char[8192];
+            int read;
+            while ((read = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+            {
+                if (text.Length + read > 32 * 1024 * 1024)
+                {
+                    try { if (!process.HasExited) process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+                    throw new InvalidOperationException("SVN 输出超过 32 MiB，请缩小工作副本/选择范围。");
+                }
+                text.Append(buffer, 0, read);
+            }
+            return text.ToString();
         }
     }
 }

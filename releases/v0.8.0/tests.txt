@@ -1,0 +1,79 @@
+PASS: clean working copy
+PASS: nested path resolves root with Unicode spaces and @
+PASS: text and property modification
+PASS: missing tracked file
+PASS: unversioned items
+PASS: scheduled addition
+PASS: non-working-copy error
+PASS: cancellation
+PASS: missing SVN diagnostic
+PASS: conflict flags and XML escaping fixture
+PASS: DTD rejected
+PASS: commit returns SVN output
+PASS: selected text and property changes committed
+PASS: unselected changes retained
+PASS: UTF-8 multiline commit message round trip
+PASS: empty selection rejected
+PASS: blank message rejected
+PASS: outside working copy rejected
+PASS: unversioned target rejected
+PASS: missing target rejected
+PASS: already clean target rejected by fresh status
+PASS: scheduled file addition committed
+PASS: scheduled file deletion committed
+PASS: directory addition is planned explicitly
+PASS: move plan includes both endpoints
+PASS: hook rejection exposes error and uncertain result guidance
+PASS: failed commit leaves pending edit
+PASS: commit cancelled before mutation
+PASS: real two-working-copy text conflict created
+PASS: real conflicted target rejected before commit
+PASS: Update retrieves remote change
+PASS: Update preserves unrelated local modification
+PASS: Update rejects non-working-copy root
+PASS: Update postpones real text conflict without prompting
+PASS: Update blocks unresolved conflict
+PASS: Add schedules Unicode directory and child recursively
+PASS: Add rejects already-versioned target
+PASS: Delete rejects outside target
+PASS: Delete keeps modified local file intact
+PASS: Delete schedules selected file only
+PASS: Delete rejects SVN administrative directory
+PASS: Add rejects nested working copy
+PASS: Revert restores scheduled file deletion
+PASS: Revert saves edited file bytes before restoring BASE
+PASS: Revert reports recovery path
+PASS: Revert affects selected target only
+PASS: Revert snapshot preserves property patch
+PASS: Revert scheduled directory addition keeps local file
+PASS: Revert refuses unversioned-only target
+PASS: Revert refuses backup directory inside working copy
+PASS: Rejected Revert leaves modification intact
+PASS: Diff shows local text change
+PASS: Diff includes property changes
+PASS: Diff leaves source unchanged
+PASS: Diff previews unversioned Unicode @ file
+PASS: Diff identifies unversioned binary file
+PASS: Diff rejects outside working copy
+PASS: Commit plan includes required added parent directory
+PASS: Commit refuses changed confirmed scope
+PASS: Commit added file and required directory atomically
+PASS: Commit copied file with history
+PASS: Revert requires explicit selection of both move endpoints
+PASS: Revert both move endpoints restores source
+PASS: Commit automatically includes paired move source
+PASS: Commit directory copy retains children
+PASS: Commit directory move pairs source and destination
+PASS: Resolve refuses untouched conflict markers
+PASS: Resolve clears real conflict after manual edit
+PASS: Resolve working preserves edited content
+PASS: Resolve refuses non-conflicted target
+PASS: Operation journal persists result metadata
+PASS: Non-secret client settings round trip
+PASS: Settings contain no password field
+PASS: Session password rejects newline injection
+PASS: Real svnserve authentication succeeds using password stdin
+PASS: Authentication failure is reported without password leakage
+PASS: Authenticated remote commit succeeds
+PASS: Running remote operation cancellation terminates client
+78 checks passed.
