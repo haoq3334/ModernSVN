@@ -1,0 +1,6 @@
+PASS: extension.vsixmanifest
+PASS: ModernSvn.Vsix.dll
+PASS: ModernSvn.Core.dll
+PASS: ModernSvn.Vsix.pkgdef
+PASS: manifest version 0.2.0
+PASS: embedded Menus.ctmenu

@@ -1,0 +1,37 @@
+# 调查与决策
+
+## 现有项目与环境
+
+- D:\ModernSVN 存在但为空，不是 Git 仓库；首次普通权限读取受限，提高权限读取后确认。
+- 当前会话工作区也无现有源码或 Git 仓库。源码先生成在 outputs/ModernSVN。
+- 此前聊天可读取，但 assistant 正文是 content-reference 占位符；不推断不可见约定或图片。
+- 可用：VS Enterprise 2026 18.10、.NET SDK 10.0.401、TortoiseSVN svn.exe。
+- 本次未发现项目 AGENTS.md 和已安装的 Planning with Files / Superpowers SKILL.md。
+
+## AmpScm/AnkhSVN 源码调查
+
+来源 https://github.com/AmpScm/AnkhSVN ，分析提交 075aedd4df62db315ff4954f78485cff15446205（浅克隆保留在工作区 work/AnkhSVN，不纳入交付）。
+
+- LICENSE：Apache License 2.0。若复制或修改代码并分发，应随附许可证、保留相关版权/归属通知、注明修改，并按第 4 条处理适用 NOTICE。商标许可不包含在代码许可中。依赖与素材还须逐项审查。
+- src/NOTICE.txt 包含 CollabNet、Apache、CMU、OpenSSL、SharpSvn、Sleepycat/Oracle、Bill Menees 等归属，不能将根 LICENSE 等同为全部运行时依赖已审清。
+- src/BUILD.md：VS2022+、.NET Framework 4.7.2、VS 扩展开发工作负载；NuGet SDK / VSSDK / SharpSvn；AsyncPackage；两个 NUnit 测试项目。
+- src/Ankh.Package/Ankh.Package.csproj：包依赖 Ankh.Scc、Ankh.Services、Ankh.UI、Ankh.VS 等多个项目及 SharpSvn/UI，GUI 命令由 XSL 转 VSCT。
+- src/Ankh.Scc/PendingChangeManager.cs：AnkhService/GlobalService，依赖服务容器、SolutionOpened/Closed、SvnItemsChanged、定时刷新与缓存；不能作为独立 WPF 列表直接移植。
+- src/Ankh.Services/Scc/PendingChangeStatus.cs：区分属性变化、树冲突、移动、丢失等状态，启发本实现保留 SVN 原始状态字段，不只展示 Modified。
+- src/Ankh.Package/x64/source.extension.vsixmanifest：amd64，VS 下限 17.0。
+
+## 方案
+
+整套 fork 能复用成熟 SCC，但第一阶段将承担服务容器、原生依赖、旧 UI 和打包链的维护成本；只抽 Pending Changes 同样带来跨项目依赖。因此先独立实现 AsyncPackage + WPF + ISvnClient，使用系统安装的 svn.exe 的 XML 输出，无上游源码/图标/二进制复制，不捆绑 SVN。未来可在 ISvnClient 后替换为 SharpSvn，届时重新审依赖和许可证。
+
+命令使用绝对本地路径、固定子命令、--non-interactive 和 -- 分隔；无 shell，不接收用户输入的命令。info 用于确认工作副本及根路径，status 默认覆盖工作副本根（不是仅解决方案目录）；不联网获取仓库状态。
+
+微软兼容模型文档 https://learn.microsoft.com/en-us/visualstudio/extensibility/migration/extension-compatibility 说明 VS2026 支持 17.x API。清单使用 [17.0,) amd64，表示安装目标而非未来所有版本已测试。SDK 固定版本，不使用 VS18 专属 API；实际 VS2022、VS2026 实例验收分别记录。
+
+## 0.2 选择性提交
+
+按现有计划首先实现 Commit，未同时扩展其他操作，保持 Core / VSIX 结构。SVN 命令依据 https://www.visualsvn.com/support/svnbook/ref/svn/c/commit/ 和本机 `svn help commit`。通过明确独立文件列表和 `--depth empty` 防止目录递归包含未勾选内容；目录、移动/复制、切换、冲突及丢失项暂拒绝。提交前重新 status，并以 info 检查 kind=file 和工作副本根。新增目录内文件不自动补父级目标。
+
+实测 UTF-8 targets 文件在本机 SVN 中解析中文路径失败，改为 Unicode 参数列表，参数总长上限 28000；说明仍用 UTF-8 文件和 --encoding UTF-8。所有进程仍不经过 shell。提交失败/取消/超时不能推断服务端未提交，统一提示查日志；只在本地测试仓库执行了写入，未对用户仓库提交。
+
+尚未提供凭据输入、持久化操作日志或变更内容锁定；提交的是执行时磁盘上的选中文件。UI 确认清单不等于内容快照。运行中断网/取消结果尚待真实远程环境验证。

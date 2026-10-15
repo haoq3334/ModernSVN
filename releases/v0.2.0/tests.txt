@@ -1,0 +1,32 @@
+Fixture retained: D:\ModernSVN\artifacts\commit-fixture-86cc36681dff4e24815e4162e809e9e0
+PASS: clean working copy
+PASS: nested path resolves root with Unicode spaces and @
+PASS: text and property modification
+PASS: missing tracked file
+PASS: unversioned items
+PASS: scheduled addition
+PASS: non-working-copy error
+PASS: cancellation
+PASS: missing SVN diagnostic
+PASS: conflict flags and XML escaping fixture
+PASS: DTD rejected
+PASS: commit returns SVN output
+PASS: selected text and property changes committed
+PASS: unselected changes retained
+PASS: UTF-8 multiline commit message round trip
+PASS: empty selection rejected
+PASS: blank message rejected
+PASS: outside working copy rejected
+PASS: unversioned target rejected
+PASS: missing target rejected
+PASS: already clean target rejected by fresh status
+PASS: scheduled file addition committed
+PASS: scheduled file deletion committed
+PASS: directory commit rejected
+PASS: moved target rejected
+PASS: hook rejection exposes error and uncertain result guidance
+PASS: failed commit leaves pending edit
+PASS: commit cancelled before mutation
+PASS: real two-working-copy text conflict created
+PASS: real conflicted target rejected before commit
+30 checks passed.
