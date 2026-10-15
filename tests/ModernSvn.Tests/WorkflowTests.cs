@@ -71,6 +71,16 @@ internal static class WorkflowTests
         var badRecoveryClient = new SvnClient(svn, Path.Combine(wc, "unsafe-recovery"));
         Reject(() => badRecoveryClient.RevertAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult(), "Revert refuses backup directory inside working copy");
         Check(File.ReadAllText(b).Contains("keep unselected"), "Rejected Revert leaves modification intact");
+        var diff = client.DiffAsync(wc, new[] { b }, CancellationToken.None).GetAwaiter().GetResult();
+        Check(diff.Contains("+keep unselected"), "Diff shows local text change");
+        Program.Run(svn, "propset", "test:diff", "value", "--", b + "@");
+        Check(client.DiffAsync(wc, new[] { b }, CancellationToken.None).Result.Contains("test:diff"), "Diff includes property changes");
+        Check(File.ReadAllText(b).Contains("keep unselected"), "Diff leaves source unchanged");
+        var preview = Path.Combine(wc, "preview 中文@.txt"); File.WriteAllText(preview, "preview text");
+        Check(client.DiffAsync(wc, new[] { preview }, CancellationToken.None).Result.Contains("preview text"), "Diff previews unversioned Unicode @ file");
+        var binary = Path.Combine(wc, "binary.bin"); File.WriteAllBytes(binary, new byte[] { 0, 1, 2, 3 });
+        Check(client.DiffAsync(wc, new[] { binary }, CancellationToken.None).Result.Contains("二进制"), "Diff identifies unversioned binary file");
+        Reject(() => client.DiffAsync(wc, new[] { repo }, CancellationToken.None).GetAwaiter().GetResult(), "Diff rejects outside working copy");
         return passed;
     }
 }

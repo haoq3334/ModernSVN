@@ -1,0 +1,1 @@
+0f83aa38e573d00ceb2f4d20cadf39efcdf82bae1e8ea0e0f87b5ca4892a7035  ModernSVN-0.6.0.vsix

@@ -57,6 +57,36 @@ namespace ModernSvn.Vsix
             await RunWriteAsync("撤销修改", "将所选目录及子项递归恢复到 BASE，丢弃本地文本、属性及计划操作。\n执行前保存恢复副本（默认 %LOCALAPPDATA%/ModernSVN/Recovery）；副本失败则不撤销。\n撤销不能靠取消按钮回滚；需要时根据副本手动恢复。\n\n" + string.Join("\n", paths),
                 (root, token) => client.RevertAsync(root, paths, token));
         }
+        private async void Diff_Click(object sender, RoutedEventArgs e)
+        {
+            if (committing || refresh != null || currentCopy == null) return;
+            var paths = SelectedPaths();
+            if (paths.Length == 0 && StatusGrid.SelectedItem is StatusEntry entry) paths = new[] { entry.Path };
+            if (paths.Length == 0) { Message.Text = "请勾选目标或选中一行。"; return; }
+            var root = currentCopy.Root;
+            committing = true;
+            var request = new CancellationTokenSource(); refresh = request;
+            RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; StatusGrid.IsEnabled = false;
+            CommitButton.IsEnabled = false; ActionsPanel.IsEnabled = false; CancelButton.IsEnabled = true;
+            try
+            {
+                Message.Text = "读取差异中…";
+                var diff = await client.DiffAsync(root, paths, request.Token);
+                var viewer = new Window { Title = "ModernSVN 差异（只读）", Width = 1050, Height = 720, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+                viewer.Content = new TextBox { Text = diff, IsReadOnly = true, AcceptsReturn = true, AcceptsTab = true,
+                    FontFamily = new System.Windows.Media.FontFamily("Consolas"), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+                var owner = Window.GetWindow(this); if (owner != null) viewer.Owner = owner;
+                viewer.Show(); Message.Text = "差异已打开，只读；可选择复制。";
+            }
+            catch (OperationCanceledException) { Message.Text = "差异读取已取消。"; }
+            catch (Exception ex) { Message.Text = ex.Message; }
+            finally
+            {
+                refresh = null; request.Dispose(); committing = false;
+                RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; StatusGrid.IsEnabled = true;
+                CommitButton.IsEnabled = currentCopy != null; ActionsPanel.IsEnabled = currentCopy != null; CancelButton.IsEnabled = false;
+            }
+        }
 #pragma warning restore VSTHRD100
 
         private async Task RunWriteAsync(string title, string details, Func<string, CancellationToken, Task<string>> operation, bool clearMessage = false)

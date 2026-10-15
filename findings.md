@@ -47,3 +47,7 @@
 ## 0.5 Revert
 
 先备份 files（包含二进制原文）、属性 patch、status XML 和 manifest，再执行 svn revert --depth infinity。取消不能恢复已撤销内容，因此始终显示副本位置，不伪装成事务回滚。备份失败保持工作副本不变。svn diff 的本地多目标模式与 info/status 的 peg 处理不同：目标不附加末尾 @；实测 Unicode/@ 工作副本恢复场景通过。
+
+## 0.6 Diff
+
+使用 --internal-diff 避免调用用户配置的外部可执行程序。未版本化项无 BASE，不伪造差异；只预览可识别文本（UTF-8/BOM），NUL 二进制提示，超 1 MiB 不加载预览。已受控二进制交由 SVN 的 MIME/差异提示，不使用 --force 转文本。
