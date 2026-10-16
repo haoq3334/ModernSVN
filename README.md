@@ -1,10 +1,10 @@
-# ModernSVN 0.12.1
+# ModernSVN 0.13.0
 
 **0.12.1修复0.12.0菜单点击无响应：刷新命令绑定导致WPF初始化失败。安装新版并重启VS。现在构建流程包含3项真实编译WPF加载检查，异常也会显示错误及本地日志位置。**
 
 面向 Visual Studio 2022 及兼容后续版本的 AnkhSVN 风格 SVN 插件，当前为预发布。
 
-[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.12.1)。仓库目前私有，下载需要访问权限。
+[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.13.0)。仓库目前私有，下载需要访问权限。
 
 已实现 Pending Changes、工作副本检测、Commit、Update、Add/Delete、Revert、Diff、手工冲突解决、会话认证、操作日志、右键入口、自动刷新及可选 SCC 状态图标。独立实现，未复制 AnkhSVN 代码或资源；上游分析见 findings.md。
 
@@ -25,10 +25,10 @@ SCC provider 需手动选择，切换可能关闭当前解决方案，请先保�
 需要 VS 扩展开发工具、MSBuild、.NET Framework 4.7.2 targeting pack、NuGet 及 svn/svnadmin/svnserve。
 
 ```powershell
-./scripts/Build-Stage.ps1 -Version 0.12.1
+./scripts/Build-Stage.ps1 -Version 0.13.0
 ```
 
-本机 Release 构建0警告0错误，86项隔离 SVN/集成检查通过，包括中文路径、提交范围、移动/复制、撤销副本、冲突、真实中文密码认证及取消。产物在 releases/v0.12.1。该版认证使用直接字节管道，避免Framework自动stdin写入器的编码标记，包含UTF-8 BOM宿主条件回归。
+本机 Release 构建0警告0错误，86项隔离 SVN/集成检查通过，包括中文路径、提交范围、移动/复制、撤销副本、冲突、真实中文密码认证及取消。产物在 releases/v0.13.0。该版认证使用直接字节管道，避免Framework自动stdin写入器的编码标记，包含UTF-8 BOM宿主条件回归。
 
 0.11.0本机及VS2022与VS2026的CI构建均成功，各86项检查通过，详见[运行结果](https://github.com/haoq3334/ModernSVN/actions/runs/38726325028)及docs/ci-results.md。英文runner使用一次性UTF-8 SVN进程清单，工具条件不可省略。
 
@@ -44,3 +44,12 @@ VS2026 实际验证窗口、状态、Diff、单文件提交和 provider 切换�
 右键任意记录可查看差异、添加、标记删除、撤销或标记已解决；灰色菜单表示当前状态不适用。右键只针对当前项，目录范围仍需确认。批量操作需勾选记录，再使用工具栏“勾选项”菜单；提交始终针对勾选项并预览实际范围。Alt+R刷新，Alt+C提交预览。
 
 0.12本机和VS2022/VS2026 CI构建及各86项隔离SVN检查通过（运行38728901013）；新菜单实际宿主交互和完整主题/DPI矩阵尚未验收，维持预发布。
+
+
+## 0.13 布局与自动隐藏
+
+路径合并到一行工具栏，提交说明和操作详情默认折叠；列表显示相对路径及中文状态。“操作 → 显示详细列”可恢复属性、复制等原始列。点击提交但说明为空时会展开编辑器，折叠不会清空草稿。
+
+取消固定后由VS原生自动隐藏管理；新版后台刷新失焦即取消，不反复禁用/启用控件，用户操作优先。VS2026实验实例已验证标签展开后点击代码编辑区会收起，7秒后未重新弹出。若旧布局是浮动窗体，先在窗口标题栏菜单选择“停靠”，再启用自动隐藏，不需要重置全部VS布局。
+
+本机86项SVN回归及7项WPF加载/布局检查通过。实际交互证据及最后增量验证边界见docs/ide-0.13-results.md；完整跨版本/主题/DPI矩阵仍未全部验收。

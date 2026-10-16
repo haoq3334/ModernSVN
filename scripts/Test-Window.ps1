@@ -38,14 +38,33 @@ try {
     $entry = [Activator]::CreateInstance($core.GetType('ModernSvn.Core.StatusEntry', $true))
     $entry.Path = 'C:\ModernSVN-smoke-fixture\sample.txt'; $entry.Item = 'modified'; $entry.Properties = 'none'
     $grid = $control.FindName('StatusGrid')
+    $control.FindName('RootLabel').Tag = 'C:\ModernSVN-smoke-fixture'
     $grid.ItemsSource = @($entry)
     $control.UpdateLayout()
     $row = $grid.ItemContainerGenerator.ContainerFromIndex(0)
     if (!$row -or !$row.ContextMenu -or $row.ContextMenu.Items.Count -ne 6) { throw 'Row context menu did not materialize' }
+    $cell = $grid.Columns[1].GetCellContent($row)
+    if ($cell.Text -ne 'sample.txt') { throw 'Status path did not render relative to its working copy root' }
+    $entry.Properties = 'conflicted'; $grid.Items.Refresh(); $control.UpdateLayout()
+    $row = $grid.ItemContainerGenerator.ContainerFromIndex(0)
+    if (!$grid.Columns[2].GetCellContent($row).Text.Contains([char]0x51B2)) { throw 'Property conflict is missing from the visible summary' }
+    $control.Measure([Windows.Size]::new(1200, 280))
+    $control.Arrange([Windows.Rect]::new(0, 0, 1200, 280)); $control.UpdateLayout()
+    if ($control.FindName('CommitExpander').IsExpanded -or $grid.ActualHeight -lt 140) { throw 'Compact layout does not leave enough space for status rows' }
+    $draft = $control.FindName('CommitMessage'); $draft.Text = 'Preserve this draft'
+    $expander = $control.FindName('CommitExpander'); $expander.IsExpanded = $true; $control.UpdateLayout()
+    $body = $expander.Template.FindName('Body', $expander)
+    if ($body.Visibility -ne [Windows.Visibility]::Visible -or $draft.ActualHeight -lt 40) { throw 'Commit editor does not appear when expanded' }
+    $expander.IsExpanded = $false; $control.UpdateLayout()
+    if ($body.Visibility -ne [Windows.Visibility]::Collapsed -or $draft.Text -ne 'Preserve this draft') { throw 'Collapsing the commit editor lost its draft or failed to hide it' }
     Write-Output 'PASS: Compiled WPF control constructs and completes layout'
     Write-Output 'PASS: Refresh command resolves and required controls exist'
     Write-Output 'PASS: Row creation materializes its independent context menu'
-    Write-Output 'Window smoke: 3 checks passed; no IDE installation or visual acceptance implied.'
+    Write-Output 'PASS: Status paths render relative to the working copy root'
+    Write-Output 'PASS: Property conflicts remain visible with detailed columns collapsed'
+    Write-Output 'PASS: 280px-high layout leaves at least 140px for status rows'
+    Write-Output 'PASS: Commit editor expands and collapses without losing the draft'
+    Write-Output 'Window smoke: 7 checks passed; no IDE installation or visual acceptance implied.'
 }
 catch { Write-Output $_.Exception.ToString(); exit 1 }
 finally {

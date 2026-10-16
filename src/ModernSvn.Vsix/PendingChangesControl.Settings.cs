@@ -15,6 +15,7 @@ namespace ModernSvn.Vsix
     {
         private ClientSettings settings;
         private DispatcherTimer autoRefreshTimer;
+        private Task quietRefreshTask;
         private int contextEpoch;
         private string pendingContext;
         private bool disposed;
@@ -32,11 +33,22 @@ namespace ModernSvn.Vsix
 #pragma warning disable VSTHRD100
         private async void AutoRefresh_Tick(object sender, EventArgs e)
         {
-            if (disposed || !IsVisible || committing || refresh != null || currentCopy == null || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin) return;
-            await LoadPathAsync(currentCopy.Root, true);
+            if (disposed || !IsVisible || !IsKeyboardFocusWithin || committing || refresh != null || currentCopy == null || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin) return;
+            var task = LoadPathAsync(currentCopy.Root, true);
+            quietRefreshTask = task;
+            try { await task; }
+            finally { if (quietRefreshTask == task) quietRefreshTask = null; }
+        }
+        private async Task StopQuietRefreshAsync()
+        {
+            if (!quietRead) return;
+            var task = quietRefreshTask;
+            Cancel();
+            if (task != null) await task;
         }
         private async void Settings_Click(object sender, RoutedEventArgs e)
         {
+            await StopQuietRefreshAsync();
             if (committing || refresh != null) return;
             autoRefreshTimer.Stop();
             var dialog = new Window { Title = "ModernSVN 设置与会话认证", Width = 620, Height = 530, MinWidth = 420, MinHeight = 300, WindowStartupLocation = WindowStartupLocation.CenterScreen };
@@ -44,7 +56,7 @@ namespace ModernSvn.Vsix
             Func<string, string, TextBox> field = (label, value) => { panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 3) }); var input = new TextBox { Text = value }; System.Windows.Automation.AutomationProperties.SetName(input, label); panel.Children.Add(input); return input; };
             var executable = field("SVN 可执行文件（认证需要 SVN 1.10+）", settings.Executable);
             var recovery = field("恢复副本目录（不能位于被操作的工作副本内）", settings.RecoveryDirectory);
-            var interval = field("自动刷新间隔（2～300 秒；窗口可见且无勾选时）", settings.RefreshSeconds.ToString());
+            var interval = field("自动刷新间隔（2～300 秒；面板获焦且无勾选时）", settings.RefreshSeconds.ToString());
             var auto = new CheckBox { Content = "启用自动刷新", IsChecked = settings.AutoRefresh, Margin = new Thickness(0, 8, 0, 0) }; panel.Children.Add(auto);
             var username = field("会话用户名（留空恢复 SVN 已有认证缓存）", "");
             panel.Children.Add(new TextBlock { Text = "密码（仅内存，通过标准输入传递，不保存）", Margin = new Thickness(0, 8, 0, 3) });

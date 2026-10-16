@@ -71,6 +71,8 @@
 参考 https://learn.microsoft.com/en-us/visualstudio/extensibility/internals/registration-and-selection-source-control-vspackage 和 https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.shell.interop.ivssccmanager2 。项目系统 glyph 支持需宿主验收，未复制上游图标/服务框架。仓库浏览等未约定扩展接口返回 E_NOTIMPL，而不是伪装成功。
 # 0.10.0 验证发现
 
+0.13：用户截图中路径重复、固定说明框及多列布尔值挤压列表。改为单行工具栏+折叠编辑区、相对路径和中文状态，详细标记仍可查看。VS FrameMode与原生停靠应交给宿主，不用强制Hide（会影响自动隐藏标签）；本次在VS2026实验实例实际确认取消固定后点击代码编辑区会收起并保留标签。后台刷新现在失焦取消且不改变控件可用状态；未唯一证明旧版在所有布局下失效的成因。官方窗口管理资料：https://devblogs.microsoft.com/visualstudio/wpf-in-visual-studio-2010-part-5-window-management/；FrameMode：https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.shell.vsframemode。
+
 0.12.1故障：0.12.0使用字符串ApplicationCommands.Refresh；该命令不存在，BAML运行时CommandConverter抛出NotSupportedException并包装为XamlParseException，编译及SVN集成检查未发现。使用STA进程实例化编译后PendingChangesControl已复现。改为x:Static NavigationCommands.Refresh后构造/布局、命令解析、状态行菜单创建3项检查通过；Build-Stage现在强制执行该检查，不代替真实VS界面验收。菜单异常现在显示用户错误提示并写本地诊断日志。
 
 0.12用户要求：用图标替换部分文字按钮，提供记录右键菜单。图标采用Windows系统Segoe MDL2 Assets字体而非复制上游资源，每个按钮保留ToolTip和自动化名称。逐行菜单通过ContextMenu.PlacementTarget获取当前DataGridRow，不改动复选框集合；批量仍从勾选项菜单执行。撤销/删除等继续沿用确认和后端校验。

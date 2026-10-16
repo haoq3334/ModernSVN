@@ -13,9 +13,19 @@ namespace ModernSvn.Vsix
         private CancellationTokenSource refresh;
         private WorkingCopy currentCopy;
         private bool committing;
+        private bool quietRead;
         public bool IsBusy => committing || refresh != null;
         private SvnClient client;
-        public PendingChangesControl() { InitializeComponent(); InitializeConfiguration(); }
+        public PendingChangesControl()
+        {
+            InitializeComponent(); InitializeConfiguration();
+            IsKeyboardFocusWithinChanged += (s, e) => { if (!(bool)e.NewValue && quietRead) Cancel(); };
+        }
+        private void Details_Click(object sender, RoutedEventArgs e)
+        {
+            for (int index = 4; index < StatusGrid.Columns.Count; index++)
+                StatusGrid.Columns[index].Visibility = DetailsMenu.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+        }
         public void Cancel() { refresh?.Cancel(); }
         private void Cancel_Click(object sender, RoutedEventArgs e) { Cancel(); }
         // WPF routed event requires void; LoadPathAsync handles failures for display.
@@ -23,10 +33,11 @@ namespace ModernSvn.Vsix
         private async void Refresh_Click(object sender, RoutedEventArgs e) { await LoadPathAsync(PathInput.Text); }
         private async void Commit_Click(object sender, RoutedEventArgs e)
         {
+            await StopQuietRefreshAsync();
             if (committing || refresh != null || currentCopy == null) return;
             var paths = currentCopy.Entries.Where(x => x.IsSelected).Select(x => x.Path).ToArray();
             if (paths.Length == 0 || string.IsNullOrWhiteSpace(CommitMessage.Text))
-            { Message.Text = "请勾选文件并填写提交说明。"; return; }
+            { CommitExpander.IsExpanded = true; Message.Text = "请勾选文件并填写提交说明。"; CommitMessage.Focus(); return; }
             var message = CommitMessage.Text;
             var rootBeforePlan = currentCopy.Root;
             CommitPlan plan;
@@ -83,6 +94,7 @@ namespace ModernSvn.Vsix
         }
         private async void Diff_Click(object sender, RoutedEventArgs e)
         {
+            await StopQuietRefreshAsync();
             if (committing || refresh != null || currentCopy == null) return;
             var paths = SelectedPaths();
             if (paths.Length == 0 && StatusGrid.SelectedItem is StatusEntry entry) paths = new[] { entry.Path };
@@ -92,6 +104,7 @@ namespace ModernSvn.Vsix
 
         private async Task ShowDiffAsync(string[] paths)
         {
+            await StopQuietRefreshAsync();
             if (committing || refresh != null || currentCopy == null) return;
             var root = currentCopy.Root;
             var readEpoch = contextEpoch;
@@ -125,6 +138,7 @@ namespace ModernSvn.Vsix
 
         private async Task RunWriteAsync(string title, string details, Func<string, CancellationToken, Task<string>> operation, bool clearMessage = false)
         {
+            await StopQuietRefreshAsync();
             if (committing || refresh != null || currentCopy == null) return;
             var root = currentCopy.Root;
             var epoch = contextEpoch;
@@ -181,17 +195,21 @@ namespace ModernSvn.Vsix
             Cancel();
             var request = new CancellationTokenSource();
             refresh = request;
-            PathInput.Text = path;
-            RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; CancelButton.IsEnabled = true;
-            CommitButton.IsEnabled = false; currentCopy = null;
-            ActionsPanel.IsEnabled = false;
-            if (!quiet) { StatusGrid.ItemsSource = null; RootLabel.Text = "正在检测工作副本…"; Message.Text = "读取中…"; }
+            quietRead = quiet;
+            if (!quiet)
+            {
+                PathInput.Text = path;
+                RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; CancelButton.IsEnabled = true;
+                CommitButton.IsEnabled = false; currentCopy = null; ActionsPanel.IsEnabled = false;
+                StatusGrid.ItemsSource = null; RootLabel.Tag = null;
+                RootLabel.Text = "正在检测工作副本…"; Message.Text = "读取中…";
+            }
             var previousMessage = Message.Text;
             try
             {
                 if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("请输入工作副本内的本地目录。");
                 var copy = await client.ReadAsync(path, request.Token);
-                if (refresh != request) return;
+                if (refresh != request || (quiet && (!IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
                 if (ModernSvnPackage.SourceControl?.Active == true)
                 {
                     try
@@ -207,6 +225,8 @@ namespace ModernSvn.Vsix
                         if (refresh == request) ModernSvnPackage.SourceControl.Publish(null);
                     }
                 }
+                if (refresh != request || (quiet && (!IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
+                RootLabel.Tag = copy.Root;
                 StatusGrid.ItemsSource = copy.Entries;
                 currentCopy = copy;
                 int conflicts = copy.Entries.Count(x => x.Item == "conflicted" || x.Properties == "conflicted" || x.TreeConflicted);
@@ -216,11 +236,15 @@ namespace ModernSvn.Vsix
                 if (conflicts > 0) Message.Text += " 存在 " + conflicts + " 项冲突，需要处理后再提交/更新。";
                 if (quiet) Message.Text = previousMessage;
             }
-            catch (OperationCanceledException) { if (refresh == request) { StatusGrid.ItemsSource = null; RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
-            catch (Exception ex) { if (refresh == request) { StatusGrid.ItemsSource = null; RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; } }
+            catch (OperationCanceledException) { if (refresh == request && !quiet) { StatusGrid.ItemsSource = null; RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
+            catch (Exception ex) { if (refresh == request) { StatusGrid.ItemsSource = null; currentCopy = null; RootLabel.Tag = null; RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; CommitButton.IsEnabled = false; ActionsPanel.IsEnabled = false; } }
             finally
             {
-                if (refresh == request) { refresh = null; RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; CancelButton.IsEnabled = false; CommitButton.IsEnabled = currentCopy != null; ActionsPanel.IsEnabled = currentCopy != null; }
+                if (refresh == request)
+                {
+                    refresh = null; quietRead = false;
+                    if (!quiet) { RefreshButton.IsEnabled = true; PathInput.IsEnabled = true; CancelButton.IsEnabled = false; CommitButton.IsEnabled = currentCopy != null; ActionsPanel.IsEnabled = currentCopy != null; }
+                }
                 request.Dispose();
             }
         }

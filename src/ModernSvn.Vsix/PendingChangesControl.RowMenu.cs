@@ -48,6 +48,7 @@ namespace ModernSvn.Vsix
 #pragma warning disable VSTHRD100
         private async void RowAction_Click(object sender, RoutedEventArgs e)
         {
+            await StopQuietRefreshAsync();
             if (IsBusy || currentCopy == null || !(sender is MenuItem menu)) return;
             // ContextMenu has its own visual tree. Use its explicit placement target, never checked rows.
             var context = ItemsControl.ItemsControlFromItemContainer(menu) as ContextMenu;
