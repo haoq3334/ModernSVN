@@ -1,10 +1,10 @@
-# ModernSVN 0.13.0
+# ModernSVN 0.13.1
 
-**0.13.0重新整理紧凑界面，并增加自动刷新焦点保护。0.12.0的窗口加载问题已修复；安装新版后重启VS。现在发布流程包含7项WPF加载与布局检查。**
+**0.13.1修复隐藏面板隐式取消操作和后台刷新干扰右键菜单的问题；发布流程包含9项WPF加载、布局与生命周期检查。**
 
 面向 Visual Studio 2022 及兼容后续版本的 AnkhSVN 风格 SVN 插件，当前为预发布。
 
-[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.13.0)。仓库目前私有，下载需要访问权限。
+[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.13.1)。仓库目前私有，下载需要访问权限。
 
 已实现 Pending Changes、工作副本检测、Commit、Update、Add/Delete、Revert、Diff、手工冲突解决、会话认证、操作日志、右键入口、自动刷新及可选 SCC 状态图标。独立实现，未复制 AnkhSVN 代码或资源；上游分析见 findings.md。
 

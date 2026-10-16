@@ -209,7 +209,7 @@ namespace ModernSvn.Vsix
             {
                 if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("请输入工作副本内的本地目录。");
                 var copy = await client.ReadAsync(path, request.Token);
-                if (refresh != request || (quiet && (!IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
+                if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
                 if (ModernSvnPackage.SourceControl?.Active == true)
                 {
                     try
@@ -225,7 +225,7 @@ namespace ModernSvn.Vsix
                         if (refresh == request) ModernSvnPackage.SourceControl.Publish(null);
                     }
                 }
-                if (refresh != request || (quiet && (!IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
+                if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
                 RootLabel.Tag = copy.Root;
                 StatusGrid.ItemsSource = copy.Entries;
                 currentCopy = copy;

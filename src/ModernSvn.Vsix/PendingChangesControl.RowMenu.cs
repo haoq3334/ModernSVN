@@ -8,10 +8,13 @@ namespace ModernSvn.Vsix
 {
     public partial class PendingChangesControl
     {
+        private bool rowMenuOpen;
+
         private void StatusGrid_LoadingRow(object sender, DataGridRowEventArgs e)
         {
             // Each recycled row receives its own menu and explicit placement target.
             var context = new ContextMenu();
+            context.Closed += (s, args) => rowMenuOpen = false;
             Action<string, string> add = (header, tag) =>
             {
                 var item = new MenuItem { Header = header, Tag = tag };
@@ -27,8 +30,10 @@ namespace ModernSvn.Vsix
 
         private void Row_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
-            if (!(sender is DataGridRow row) || !(row.Item is StatusEntry entry) || IsBusy || currentCopy == null)
+            if (!(sender is DataGridRow row) || !(row.Item is StatusEntry entry) || committing || (refresh != null && !quietRead) || currentCopy == null)
             { e.Handled = true; return; }
+            rowMenuOpen = true;
+            if (quietRead) Cancel();
             StatusGrid.SelectedItem = entry;
             bool conflict = entry.Item == "conflicted" || entry.Properties == "conflicted" || entry.TreeConflicted;
             foreach (var item in row.ContextMenu.Items)

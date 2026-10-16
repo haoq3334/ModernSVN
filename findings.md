@@ -82,3 +82,6 @@
 0.10.2：检查Microsoft Framework参考源码Process.cs确认重定向stdin会以Console.InputEncoding创建StreamWriter并启用AutoFlush（https://github.com/microsoft/referencesource/blob/main/System/services/monitoring/system/diagnosticts/Process.cs）。认证现用直接原生字节管道，避开其BOM；测试进程强制UTF-8 BOM输入编码后86项检查通过。CI仅对一次性工具应用UTF-8清单，依据：https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page。
 
 中文密码默认StreamWriter/系统代码页传递失败，UTF-8字节stdin通过真实svnserve验证。菜单在SDK17.14、资源、绑定路径及配置刷新后恢复，不能断言唯一原因。切换provider会关闭解决方案；小浮动窗口挤压列表，已调整尺寸但最后布局仍待界面复验。后端检查不代替完整宿主验收。
+
+## 0.13.1 自查
+Unloaded 无条件 Cancel，以及 SetContext 在操作保护前 Cancel，可能隐式中断操作。改为隐藏仅取消状态读取、上下文切换延后；Shutdown 保留取消。安静刷新曾因 IsBusy 抑制右键菜单，现允许打断读取并暂停菜单期间刷新。提交 fingerprint 仅含 SVN 状态，内容冻结和真实宿主完整矩阵仍是明确缺口，不能宣称完美。

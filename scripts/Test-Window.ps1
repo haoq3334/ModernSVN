@@ -57,6 +57,24 @@ try {
     if ($body.Visibility -ne [Windows.Visibility]::Visible -or $draft.ActualHeight -lt 40) { throw 'Commit editor does not appear when expanded' }
     $expander.IsExpanded = $false; $control.UpdateLayout()
     if ($body.Visibility -ne [Windows.Visibility]::Collapsed -or $draft.Text -ne 'Preserve this draft') { throw 'Collapsing the commit editor lost its draft or failed to hide it' }
+    # Exercise the real Unloaded event with live cancellation sources: hiding must
+    # cancel a status read, but must not implicitly cancel a confirmed operation.
+    $flags = [Reflection.BindingFlags]'Instance,NonPublic'
+    $busyField = $control.GetType().GetField('committing', $flags)
+    $requestField = $control.GetType().GetField('refresh', $flags)
+    $operation = [Threading.CancellationTokenSource]::new()
+    $busyField.SetValue($control, $true); $requestField.SetValue($control, $operation)
+    $control.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::UnloadedEvent))
+    if ($operation.IsCancellationRequested) { throw 'Auto-hide cancelled an active operation' }
+    $busyField.SetValue($control, $false)
+    $control.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::UnloadedEvent))
+    if (!$operation.IsCancellationRequested) { throw 'Hiding did not cancel an idle status read' }
+    $requestField.SetValue($control, $null); $operation.Dispose()
+    $shutdownRequest = [Threading.CancellationTokenSource]::new()
+    $busyField.SetValue($control, $true); $requestField.SetValue($control, $shutdownRequest)
+    $control.Shutdown()
+    if (!$shutdownRequest.IsCancellationRequested) { throw 'Shutdown failed to cancel an active operation' }
+    $requestField.SetValue($control, $null); $shutdownRequest.Dispose()
     Write-Output 'PASS: Compiled WPF control constructs and completes layout'
     Write-Output 'PASS: Refresh command resolves and required controls exist'
     Write-Output 'PASS: Row creation materializes its independent context menu'
@@ -64,7 +82,9 @@ try {
     Write-Output 'PASS: Property conflicts remain visible with detailed columns collapsed'
     Write-Output 'PASS: 280px-high layout leaves at least 140px for status rows'
     Write-Output 'PASS: Commit editor expands and collapses without losing the draft'
-    Write-Output 'Window smoke: 7 checks passed; no IDE installation or visual acceptance implied.'
+    Write-Output 'PASS: Unloading preserves active operations and cancels status reads'
+    Write-Output 'PASS: Explicit shutdown cancels active operations'
+    Write-Output 'Window smoke: 9 checks passed; no IDE installation or visual acceptance implied.'
 }
 catch { Write-Output $_.Exception.ToString(); exit 1 }
 finally {
