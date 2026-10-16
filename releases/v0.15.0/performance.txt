@@ -1,0 +1,14 @@
+Local scale validation, 2026-10-16, VS2026 18.10.3 / SVN 1.14.5.
+Isolated 10000 tracked files, all modified; selected batch 128 files. One run each, no performance guarantee.
+Before batch-info change:
+SCALE: 10000 changed files status: 512 ms
+SCALE: 128 individually selected targets plan: 6237 ms
+SCALE: 128 targets revalidate and commit: 7745 ms
+SCALE: 64 MiB binary content validation: 1552 ms
+PASS: Scale status, selective commit and large binary guards; isolated fixture retained.
+After batch-info change:
+SCALE: 10000 changed files status: 482 ms
+SCALE: 128 individually selected targets plan: 1651 ms
+SCALE: 128 targets revalidate and commit: 3506 ms
+SCALE: 64 MiB binary content validation: 1520 ms
+PASS: Scale status, selective commit and large binary guards; isolated fixture retained.

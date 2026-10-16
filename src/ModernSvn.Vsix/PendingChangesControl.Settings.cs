@@ -27,11 +27,30 @@ namespace ModernSvn.Vsix
             client = new SvnClient(settings.Executable, settings.RecoveryDirectory);
             autoRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(settings.RefreshSeconds) };
             autoRefreshTimer.Tick += AutoRefresh_Tick;
-            Loaded += (s, e) => { if (!disposed && settings.AutoRefresh) autoRefreshTimer.Start(); };
+            Loaded += Control_Loaded;
             // Auto-hide can unload the view; only explicit cancellation or shutdown stops an operation.
             Unloaded += (s, e) => { autoRefreshTimer.Stop(); if (!committing) Cancel(); };
         }
+        private async Task LoadInitialSolutionAsync()
+        {
+            try
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (disposed || currentCopy != null || refresh != null || committing || !string.IsNullOrWhiteSpace(PathInput.Text)) return;
+                var solution = Package.GetGlobalService(typeof(SVsSolution)) as IVsSolution;
+                if (solution == null) return;
+                ErrorHandler.ThrowOnFailure(solution.GetSolutionInfo(out var directory, out var file, out var options));
+                if (!string.IsNullOrWhiteSpace(directory)) await SetContextAsync(directory);
+            }
+            catch (Exception ex) { if (!disposed) Message.Text = "读取当前解决方案失败，可手动输入目录刷新：" + ex.Message; }
+        }
 #pragma warning disable VSTHRD100
+        private async void Control_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (!disposed && settings.AutoRefresh) autoRefreshTimer.Start();
+            // Restored tool windows may be created after OnAfterOpenSolution.
+            await LoadInitialSolutionAsync();
+        }
         private async void AutoRefresh_Tick(object sender, EventArgs e)
         {
             if (disposed || !IsVisible || !IsKeyboardFocusWithin || committing || refresh != null || currentCopy == null || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin || rowMenuOpen) return;

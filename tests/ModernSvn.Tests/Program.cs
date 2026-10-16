@@ -37,6 +37,7 @@ internal static class Program
             fixture = Path.GetFullPath(fixture.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(fixture);
             Console.WriteLine("Fixture retained: " + fixture);
+            if (args.Length > 3 && args[3] == "--scale") return ScaleTests.Run(svn, admin, fixture);
             var repo = Path.Combine(fixture, "repo"); var wc = Path.Combine(fixture, "工作 副本@demo");
             Run(admin, "create", repo);
             Run(svn, "checkout", new Uri(repo).AbsoluteUri, wc);

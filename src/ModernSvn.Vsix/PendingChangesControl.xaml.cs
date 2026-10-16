@@ -44,6 +44,7 @@ namespace ModernSvn.Vsix
             committing = true; var preparation = new CancellationTokenSource(); refresh = preparation;
             ActionsPanel.IsEnabled = false; CommitButton.IsEnabled = false; StatusGrid.IsEnabled = false; RefreshButton.IsEnabled = false; CancelButton.IsEnabled = true;
             PathInput.IsEnabled = false; CommitMessage.IsEnabled = false;
+            Message.Text = "正在校验提交范围、文件内容和属性；大批量目标可能需要一些时间，可取消。";
             try { plan = await client.PrepareCommitAsync(rootBeforePlan, paths, preparation.Token); }
             catch (Exception ex) { Message.Text = ex.Message; return; }
             finally

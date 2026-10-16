@@ -57,6 +57,20 @@ try {
     if ($body.Visibility -ne [Windows.Visibility]::Visible -or $draft.ActualHeight -lt 40) { throw 'Commit editor does not appear when expanded' }
     $expander.IsExpanded = $false; $control.UpdateLayout()
     if ($body.Visibility -ne [Windows.Visibility]::Collapsed -or $draft.Text -ne 'Preserve this draft') { throw 'Collapsing the commit editor lost its draft or failed to hide it' }
+    $rows = New-Object 'System.Collections.Generic.List[object]'
+    for ($i = 0; $i -lt 10000; $i++) {
+        $item = [Activator]::CreateInstance($core.GetType('ModernSvn.Core.StatusEntry', $true))
+        $item.Path = 'C:\ModernSVN-smoke-fixture\file-' + $i + '.txt'; $item.Item = 'modified'; $item.Properties = 'none'
+        $rows.Add($item)
+    }
+    $grid.ItemsSource = $rows
+    $control.Measure([Windows.Size]::new(1200, 720))
+    $control.Arrange([Windows.Rect]::new(0, 0, 1200, 720)); $control.UpdateLayout()
+    $realized = 0
+    for ($i = 0; $i -lt $rows.Count; $i++) {
+        if ($grid.ItemContainerGenerator.ContainerFromIndex($i)) { $realized++ }
+    }
+    if ($grid.Items.Count -ne 10000 -or $realized -lt 1 -or $realized -gt 100) { throw "Large list did not virtualize: $realized realized rows" }
     # Exercise the real Unloaded event with live cancellation sources: hiding must
     # cancel a status read, but must not implicitly cancel a confirmed operation.
     $flags = [Reflection.BindingFlags]'Instance,NonPublic'
@@ -84,7 +98,8 @@ try {
     Write-Output 'PASS: Commit editor expands and collapses without losing the draft'
     Write-Output 'PASS: Unloading preserves active operations and cancels status reads'
     Write-Output 'PASS: Explicit shutdown cancels active operations'
-    Write-Output 'Window smoke: 9 checks passed; no IDE installation or visual acceptance implied.'
+    Write-Output "PASS: 10000 status records virtualize to $realized realized rows"
+    Write-Output 'Window smoke: 10 checks passed; no IDE installation or visual acceptance implied.'
 }
 catch { Write-Output $_.Exception.ToString(); exit 1 }
 finally {

@@ -1,10 +1,10 @@
-# ModernSVN 0.14.0
+# ModernSVN 0.15.0
 
-**0.14.0增加提交前文件内容与属性值再校验，同一工作副本刷新保留勾选；91项SVN检查和9项WPF检查通过。**
+**0.15.0批量预检降低多目标提交等待，补充万文件/64MiB二进制验证和万行列表虚拟化检查；91项SVN和10项WPF检查通过。正式版缺口见 docs/stable-readiness.md。**
 
 面向 Visual Studio 2022 及兼容后续版本的 AnkhSVN 风格 SVN 插件，当前为预发布。
 
-[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.14.0)。仓库目前私有，下载需要访问权限。
+[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.15.0)。仓库目前私有，下载需要访问权限。
 
 已实现 Pending Changes、工作副本检测、Commit、Update、Add/Delete、Revert、Diff、手工冲突解决、会话认证、操作日志、右键入口、自动刷新及可选 SCC 状态图标。独立实现，未复制 AnkhSVN 代码或资源；上游分析见 findings.md。
 

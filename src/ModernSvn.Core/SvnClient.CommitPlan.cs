@@ -27,14 +27,20 @@ namespace ModernSvn.Core
             var copy = await ReadRootAsync(root, token).ConfigureAwait(false);
             var states = copy.Entries.ToDictionary(x => FullPath(x.Path), StringComparer.OrdinalIgnoreCase);
             var included = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // One local SVN query for all explicit targets instead of one process per file.
+            var info = ParseXml(await ExecuteAsync("info --xml --non-interactive --depth empty -- "
+                + TargetArguments(requested), token, 60).ConfigureAwait(false));
+            var targetInfo = info.Root.Elements("entry").ToDictionary(x => FullPath((string)x.Attribute("path")), StringComparer.OrdinalIgnoreCase);
             foreach (var target in requested)
             {
-                var info = ParseXml(await RunAsync("info", target, token).ConfigureAwait(false));
-                if (!string.Equals(FullPath((string)info.Descendants("wcroot-abspath").First()), FullPath(root), StringComparison.OrdinalIgnoreCase))
+                token.ThrowIfCancellationRequested();
+                if (!targetInfo.TryGetValue(target, out var entryInfo)
+                    || !string.Equals(FullPath((string)entryInfo.Descendants("wcroot-abspath").First()), FullPath(root), StringComparison.OrdinalIgnoreCase))
                     throw new ArgumentException("提交目标属于其他工作副本。");
-                bool directory = (string)info.Root.Element("entry")?.Attribute("kind") == "dir";
+                bool directory = (string)entryInfo.Attribute("kind") == "dir";
                 if (directory && Directory.Exists(target)) CheckTree(target, token);
-                var entries = copy.Entries.Where(x => directory ? Under(x.Path, target) : string.Equals(FullPath(x.Path), target, StringComparison.OrdinalIgnoreCase)).ToArray();
+                var entries = directory ? copy.Entries.Where(x => Under(x.Path, target)).ToArray()
+                    : states.TryGetValue(target, out var fileState) ? new[] { fileState } : new StatusEntry[0];
                 foreach (var entry in entries)
                 {
                     if (directory && (entry.Item == "unversioned" || entry.Item == "ignored")) continue;

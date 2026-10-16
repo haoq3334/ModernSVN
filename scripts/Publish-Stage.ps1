@@ -40,6 +40,7 @@ if (!$release) {
 }
 $assetNames = @($artifactName,'SHA256SUMS.txt','RELEASE_NOTES.md','tests.txt','verification.txt')
 if (Test-Path "$releaseDir/window-smoke.txt") { $assetNames += 'window-smoke.txt' }
+if (Test-Path "$releaseDir/performance.txt") { $assetNames += 'performance.txt' }
 foreach ($name in $assetNames) {
     if ($release.assets.name -contains $name) { continue }
     $endpoint = $release.upload_url.Split('{')[0] + '?name=' + [Uri]::EscapeDataString($name)

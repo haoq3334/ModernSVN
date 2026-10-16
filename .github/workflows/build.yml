@@ -53,6 +53,12 @@ jobs:
         run: |
           $version = ([xml](Get-Content src/ModernSvn.Vsix/source.extension.vsixmanifest -Raw)).PackageManifest.Metadata.Identity.Version
           ./scripts/Build-Stage.ps1 -Version $version
+      - name: Validate large working copy and binary content guards
+        shell: pwsh
+        run: |
+          $fixture = Join-Path $PWD ('artifacts/scale-ci-' + [guid]::NewGuid().ToString('N'))
+          & tests/ModernSvn.Tests/bin/Release/net472/ModernSvn.Tests.exe (Get-Command svn.exe).Source (Get-Command svnadmin.exe).Source $fixture --scale | Tee-Object artifacts/scale-ci.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Large working copy validation failed' }
       - name: Upload build evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,4 +70,5 @@ jobs:
             artifacts/build-*.log
             artifacts/tests-*.log
             artifacts/window-smoke-*.log
+            artifacts/scale-*.txt
           retention-days: 14
