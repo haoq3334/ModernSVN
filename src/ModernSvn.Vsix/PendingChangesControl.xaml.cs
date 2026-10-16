@@ -192,6 +192,8 @@ namespace ModernSvn.Vsix
         public async Task LoadPathAsync(string path, bool quiet = false)
         {
             if (committing || disposed) return;
+            var previousRoot = currentCopy?.Root;
+            var checkedPaths = new System.Collections.Generic.HashSet<string>(SelectedPaths(), StringComparer.OrdinalIgnoreCase);
             Cancel();
             var request = new CancellationTokenSource();
             refresh = request;
@@ -227,6 +229,8 @@ namespace ModernSvn.Vsix
                 }
                 if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
                 RootLabel.Tag = copy.Root;
+                if (string.Equals(previousRoot, copy.Root, StringComparison.OrdinalIgnoreCase))
+                    foreach (var entry in copy.Entries) entry.IsSelected = checkedPaths.Contains(entry.Path);
                 StatusGrid.ItemsSource = copy.Entries;
                 currentCopy = copy;
                 int conflicts = copy.Entries.Count(x => x.Item == "conflicted" || x.Properties == "conflicted" || x.TreeConflicted);

@@ -1,0 +1,10 @@
+PASS: Compiled WPF control constructs and completes layout
+PASS: Refresh command resolves and required controls exist
+PASS: Row creation materializes its independent context menu
+PASS: Status paths render relative to the working copy root
+PASS: Property conflicts remain visible with detailed columns collapsed
+PASS: 280px-high layout leaves at least 140px for status rows
+PASS: Commit editor expands and collapses without losing the draft
+PASS: Unloading preserves active operations and cancels status reads
+PASS: Explicit shutdown cancels active operations
+Window smoke: 9 checks passed; no IDE installation or visual acceptance implied.

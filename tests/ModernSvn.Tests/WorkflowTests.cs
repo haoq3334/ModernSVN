@@ -125,6 +125,24 @@ internal static class WorkflowTests
         Check(snapshot.Glyph(preview) == SvnGlyphKind.Unversioned, "Status snapshot identifies unversioned item");
         Check(snapshot.Glyph(Path.Combine(fixture, "outside.txt")) == SvnGlyphKind.None, "Status snapshot does not invent status outside cache");
         Check(snapshot.Glyph("C:\\invalid\0name") == SvnGlyphKind.None, "Status snapshot ignores invalid IDE canonical path");
+        var confirmedBytes = File.ReadAllBytes(b);
+        var confirmedTime = File.GetLastWriteTimeUtc(b);
+        var beforeContentChange = client.PrepareCommitAsync(wc, new[] { b }, CancellationToken.None).Result;
+        var changedBytes = (byte[])confirmedBytes.Clone(); changedBytes[0] ^= 1;
+        File.WriteAllBytes(b, changedBytes); File.SetLastWriteTimeUtc(b, confirmedTime);
+        Reject(() => client.CommitAsync(wc, new[] { b }, "stale bytes", CancellationToken.None, beforeContentChange.Targets, beforeContentChange.Fingerprint).GetAwaiter().GetResult(), "Commit refuses changed bytes with unchanged length timestamp and modified status");
+        Check(File.ReadAllBytes(b).SequenceEqual(changedBytes), "Rejected stale commit preserves local bytes");
+        File.WriteAllBytes(b, confirmedBytes);
+        var beforePropertyChange = client.PrepareCommitAsync(wc, new[] { b }, CancellationToken.None).Result;
+        Program.Run(svn, "propset", "test:diff", "another value", "--", b + "@");
+        Reject(() => client.CommitAsync(wc, new[] { b }, "stale property", CancellationToken.None, beforePropertyChange.Targets, beforePropertyChange.Fingerprint).GetAwaiter().GetResult(), "Commit refuses changed property value while properties remain modified");
+        Program.Run(svn, "propset", "test:directory", "first", "--", addedDir + "@");
+        var beforeDirectoryProperty = client.PrepareCommitAsync(wc, new[] { addedDir }, CancellationToken.None).Result;
+        Program.Run(svn, "propset", "test:directory", "second", "--", addedDir + "@");
+        Reject(() => client.CommitAsync(wc, new[] { addedDir }, "stale directory property", CancellationToken.None, beforeDirectoryProperty.Targets, beforeDirectoryProperty.Fingerprint).GetAwaiter().GetResult(), "Commit guards directory property values");
+        var stablePlan = client.PrepareCommitAsync(wc, new[] { addedDir }, CancellationToken.None).Result;
+        client.CommitAsync(wc, new[] { addedDir }, "confirmed directory property", CancellationToken.None, stablePlan.Targets, stablePlan.Fingerprint).GetAwaiter().GetResult();
+        Check(!client.ReadAsync(wc, CancellationToken.None).Result.Entries.Any(x => x.Path == addedDir), "Unchanged content fingerprint allows confirmed commit");
         var beforeStateChange = client.PrepareCommitAsync(wc, new[] { b }, CancellationToken.None).Result;
         Program.Run(svn, "propset", "test:scope-change", "new state", "--", b + "@");
         // props was already modified, so transition the selected file to scheduled deletion instead.

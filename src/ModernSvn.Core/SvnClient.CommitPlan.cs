@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -71,8 +73,62 @@ namespace ModernSvn.Core
             if (targets.Any(p => !Committable(states[p]))) throw new InvalidOperationException("必要父目录或移动依赖有冲突，请先解决。");
             await ValidateTargetsAsync(root, targets, token).ConfigureAwait(false);
             TargetArguments(targets);
-            string fingerprint = string.Join("\n", targets.Select(p => p + "|" + states[p].Item + "|" + states[p].Properties + "|" + states[p].Copied + "|" + states[p].MovedFrom + "|" + states[p].MovedTo));
+            string fingerprint = await ContentFingerprintAsync(targets, states, token).ConfigureAwait(false);
             return new CommitPlan { Root = copy.Root, Targets = targets, Fingerprint = fingerprint };
+        }
+
+        private async Task<string> ContentFingerprintAsync(string[] targets, IDictionary<string, StatusEntry> states, CancellationToken token)
+        {
+            // Length-prefixed fields avoid delimiter collisions in paths and property values.
+            using (var data = new MemoryStream())
+            using (var writer = new BinaryWriter(data, Encoding.UTF8, true))
+            {
+                writer.Write(targets.Length);
+                foreach (var path in targets)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var state = states[path];
+                    foreach (var value in new[] { path, state.Item, state.Properties, state.Revision, state.Copied.ToString(), state.MovedFrom, state.MovedTo })
+                        writer.Write(value ?? "");
+                    // Deleted targets may still exist with --keep-local; those bytes are not committed.
+                    if (state.Item != "deleted" && File.Exists(path))
+                    {
+                        using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true))
+                        using (var hash = SHA256.Create())
+                        {
+                            var buffer = new byte[65536];
+                            int count;
+                            while ((count = await input.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0)
+                                hash.TransformBlock(buffer, 0, count, buffer, 0);
+                            hash.TransformFinalBlock(new byte[0], 0, 0);
+                            writer.Write(Convert.ToBase64String(hash.Hash));
+                        }
+                    }
+                    else writer.Write("no-file-content");
+                }
+                var live = targets.Where(p => states[p].Item != "deleted").ToArray();
+                if (live.Length > 0)
+                {
+                    var properties = ParseXml(await ExecuteAsync("proplist --xml --verbose --non-interactive --depth empty -- "
+                        + TargetArguments(live), token, 60).ConfigureAwait(false));
+                    var propertyTargets = properties.Descendants("target").OrderBy(x => (string)x.Attribute("path"), StringComparer.OrdinalIgnoreCase).ToArray();
+                    writer.Write(propertyTargets.Length);
+                    foreach (var target in propertyTargets)
+                    {
+                        writer.Write((string)target.Attribute("path") ?? "");
+                        var values = target.Elements("property").OrderBy(x => (string)x.Attribute("name"), StringComparer.Ordinal).ToArray();
+                        writer.Write(values.Length);
+                        foreach (var property in values)
+                        {
+                            writer.Write((string)property.Attribute("name") ?? "");
+                            writer.Write((string)property.Attribute("encoding") ?? "");
+                            writer.Write(property.Value);
+                        }
+                    }
+                }
+                writer.Flush(); data.Position = 0;
+                using (var hash = SHA256.Create()) return Convert.ToBase64String(hash.ComputeHash(data));
+            }
         }
     }
 }

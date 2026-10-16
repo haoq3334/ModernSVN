@@ -134,7 +134,7 @@ namespace ModernSvn.Core
             if (confirmedTargets != null && !targets.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).SequenceEqual(confirmedTargets.OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("实际提交范围与确认时不同，请重新查看并确认。");
             if (confirmedFingerprint != null && !string.Equals(confirmedFingerprint, plan.Fingerprint, StringComparison.Ordinal))
-                throw new InvalidOperationException("提交状态与确认时不同，请重新查看并确认。");
+                throw new InvalidOperationException("提交内容、属性或状态与确认时不同，请重新查看并确认。");
             string targetArguments = string.Join(" ", targets.Select(p => QuoteArgument(p + "@")));
             if (targetArguments.Length > 28000) throw new ArgumentException("所选路径总长度过大，请拆成较小批次提交。");
             string messageFile = System.IO.Path.GetTempFileName();
