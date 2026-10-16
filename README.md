@@ -1,16 +1,16 @@
-# ModernSVN 0.15.0
+# ModernSVN 0.15.1
 
-**0.15.0批量预检降低多目标提交等待，补充万文件/64MiB二进制验证和万行列表虚拟化检查；91项SVN和10项WPF检查通过。正式版缺口见 docs/stable-readiness.md。**
+**0.15.1修复矮面板展开说明时的列表布局，保留批量预检、内容校验与万行虚拟化；91项SVN和12项WPF检查通过。正式版缺口见 docs/stable-readiness.md。**
 
-面向 Visual Studio 2022 及兼容后续版本的 AnkhSVN 风格 SVN 插件，当前为预发布。
+面向 Visual Studio 2026（18.x）的 AnkhSVN 风格 SVN 插件，当前为预发布。
 
-[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.15.0)。仓库目前私有，下载需要访问权限。
+[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.15.1)。仓库目前私有，下载需要访问权限。
 
 已实现 Pending Changes、工作副本检测、Commit、Update、Add/Delete、Revert、Diff、手工冲突解决、会话认证、操作日志、右键入口、自动刷新及可选 SCC 状态图标。独立实现，未复制 AnkhSVN 代码或资源；上游分析见 findings.md。
 
 ## 使用
 
-需要 Windows、VS2022+、.NET Framework 4.7.2、SVN 1.10+ 命令行。安装 VSIX 后重启，在“视图 → 其他窗口 → ModernSVN Pending Changes”打开。打开工作副本中的解决方案或填写路径并刷新。设置中可指定 svn.exe。
+需要 Windows、VS2026（18.x；当前实测18.10.3）、.NET Framework 4.7.2、SVN 1.10+ 命令行。安装 VSIX 后重启，在“视图 → 其他窗口 → ModernSVN Pending Changes”打开。打开工作副本中的解决方案或填写路径并刷新。设置中可指定 svn.exe。
 
 外部SVN客户端必须支持路径字符：英文Windows上的部分SVN构建会把中文参数转换为问号。本机中文系统测试通过，但英文系统默认工具实测失败。CI另以一次性SVN工具的UTF-8进程清单验证；插件不会修改用户安装的SVN。遇到此问题需使用支持Unicode的客户端/系统配置，当前不能宣称覆盖所有系统语言组合。
 

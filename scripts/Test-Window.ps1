@@ -57,6 +57,14 @@ try {
     if ($body.Visibility -ne [Windows.Visibility]::Visible -or $draft.ActualHeight -lt 40) { throw 'Commit editor does not appear when expanded' }
     $expander.IsExpanded = $false; $control.UpdateLayout()
     if ($body.Visibility -ne [Windows.Visibility]::Collapsed -or $draft.Text -ne 'Preserve this draft') { throw 'Collapsing the commit editor lost its draft or failed to hide it' }
+    $expander.IsExpanded = $true
+    $control.Measure([Windows.Size]::new(400, 190))
+    $control.Arrange([Windows.Rect]::new(0, 0, 400, 190)); $control.UpdateLayout()
+    $viewport = $control.FindName('LayoutViewport')
+    if ($grid.ActualHeight -lt 80 -or $viewport.ScrollableHeight -le 0) { throw 'Short expanded pane lost its rows or scrolling fallback' }
+    $viewport.ScrollToBottom(); $control.UpdateLayout()
+    if ($viewport.VerticalOffset -le 0) { throw 'Short pane list cannot be reached by scrolling' }
+    $expander.IsExpanded = $false; $viewport.ScrollToTop()
     $rows = New-Object 'System.Collections.Generic.List[object]'
     for ($i = 0; $i -lt 10000; $i++) {
         $item = [Activator]::CreateInstance($core.GetType('ModernSvn.Core.StatusEntry', $true))
@@ -71,6 +79,9 @@ try {
         if ($grid.ItemContainerGenerator.ContainerFromIndex($i)) { $realized++ }
     }
     if ($grid.Items.Count -ne 10000 -or $realized -lt 1 -or $realized -gt 100) { throw "Large list did not virtualize: $realized realized rows" }
+    $control.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{}) | Out-Null
+    $control.UpdateLayout()
+    if ($grid.Columns[1].ActualWidth -lt 600 -or $grid.Columns[2].ActualWidth -lt 170) { throw ("Scrolling layout squeezed columns: path={0}, status={1}, viewport={2}, body={3}" -f $grid.Columns[1].ActualWidth,$grid.Columns[2].ActualWidth,$viewport.ViewportWidth,$control.FindName('LayoutBody').ActualWidth) }
     # Exercise the real Unloaded event with live cancellation sources: hiding must
     # cancel a status read, but must not implicitly cancel a confirmed operation.
     $flags = [Reflection.BindingFlags]'Instance,NonPublic'
@@ -99,7 +110,9 @@ try {
     Write-Output 'PASS: Unloading preserves active operations and cancels status reads'
     Write-Output 'PASS: Explicit shutdown cancels active operations'
     Write-Output "PASS: 10000 status records virtualize to $realized realized rows"
-    Write-Output 'Window smoke: 10 checks passed; no IDE installation or visual acceptance implied.'
+    Write-Output 'PASS: Short expanded pane retains rows with a reachable scrolling fallback'
+    Write-Output 'PASS: Scrolling layout preserves path and status column widths'
+    Write-Output 'Window smoke: 12 checks passed; no IDE installation or visual acceptance implied.'
 }
 catch { Write-Output $_.Exception.ToString(); exit 1 }
 finally {

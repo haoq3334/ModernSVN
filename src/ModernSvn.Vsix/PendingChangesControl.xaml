@@ -29,6 +29,8 @@
     <local:RelativeStatusPathConverter x:Key="RelativePath"/>
     <local:StatusLabelConverter x:Key="StatusLabel"/>
     <local:FirstResultLineConverter x:Key="FirstLine"/>
+    <local:ViewportHeightConverter x:Key="ViewportHeight"/>
+    <local:ViewportWidthConverter x:Key="ViewportWidth"/>
     <Style TargetType="Expander">
       <Setter Property="Foreground" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
@@ -66,7 +68,19 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
   </UserControl.Resources>
-  <Grid Margin="6,4">
+  <ScrollViewer x:Name="LayoutViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" CanContentScroll="False">
+  <Grid x:Name="LayoutBody" Margin="6,4" MinWidth="460" Width="{Binding ViewportWidth, ElementName=LayoutViewport, Converter={StaticResource ViewportWidth}}" Height="{Binding ViewportHeight, ElementName=LayoutViewport, Converter={StaticResource ViewportHeight}}">
+    <Grid.Style><Style TargetType="Grid">
+      <Setter Property="MinHeight" Value="180"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsExpanded, ElementName=CommitExpander}" Value="True"><Setter Property="MinHeight" Value="260"/></DataTrigger>
+        <DataTrigger Binding="{Binding IsExpanded, ElementName=ResultExpander}" Value="True"><Setter Property="MinHeight" Value="300"/></DataTrigger>
+        <MultiDataTrigger><MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsExpanded, ElementName=CommitExpander}" Value="True"/>
+          <Condition Binding="{Binding IsExpanded, ElementName=ResultExpander}" Value="True"/>
+        </MultiDataTrigger.Conditions><Setter Property="MinHeight" Value="360"/></MultiDataTrigger>
+      </Style.Triggers>
+    </Style></Grid.Style>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="0,0,0,4" LastChildFill="True">
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
@@ -116,4 +130,5 @@
       <TextBox x:Name="Message" Margin="0,4,0,0" TextWrapping="Wrap" IsReadOnly="True" MaxHeight="100" VerticalScrollBarVisibility="Auto" Text="刷新后显示本地修改；右键操作单项，勾选用于批量操作。" AutomationProperties.Name="操作结果"/>
     </Expander>
   </Grid>
+  </ScrollViewer>
 </UserControl>

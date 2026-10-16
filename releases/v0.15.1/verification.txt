@@ -1,0 +1,5 @@
+Release build succeeded: 0.15.1
+VSIX DLLs, dependency, pkgdef, manifest version, menu resource: PASS
+Compiled WPF construction, layout, refresh command and row menu smoke: PASS
+IDE installation/UI acceptance: NOT EXECUTED
+SHA256: 210e54e5e7429e2c7c12067165b0675e20499bb7ec0c51b3bfa532ce3f541c5e

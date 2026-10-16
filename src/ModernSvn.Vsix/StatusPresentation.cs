@@ -5,6 +5,20 @@ using System.Windows.Data;
 
 namespace ModernSvn.Vsix
 {
+    public sealed class ViewportHeightConverter : IValueConverter
+    {
+        public object Convert(object value, Type type, object parameter, CultureInfo culture)
+            => value is double height && !double.IsNaN(height) && !double.IsInfinity(height) ? Math.Max(0, height - 8) : 0;
+        public object ConvertBack(object value, Type type, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
+    public sealed class ViewportWidthConverter : IValueConverter
+    {
+        public object Convert(object value, Type type, object parameter, CultureInfo culture)
+            => value is double width && !double.IsNaN(width) && !double.IsInfinity(width) ? Math.Max(0, width - 12) : 0;
+        public object ConvertBack(object value, Type type, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
     public sealed class RelativeStatusPathConverter : IMultiValueConverter
     {
         public object Convert(object[] values, Type type, object parameter, CultureInfo culture)

@@ -9,3 +9,5 @@
 - 源码不复制 AnkhSVN 代码、图标或二进制；若后续复用，先重新审查 Apache-2.0/NOTICE 和依赖条件。
 - VSIX 构建通过、包注册通过、真实 IDE 验收分开记录。未完成的宿主/版本/项目系统验证不得描述为通过；未充分验收的版本保持 prerelease。
 - 不为了复刻全部 AnkhSVN 改造整个架构；当前约定范围是 Pending Changes、Commit/Update/Add/Delete/Revert/Diff、手工冲突处理、认证、日志与 VS 集成。
+
+- 2026-10-16 用户收敛支持范围为 VS2026（18.x）；VS2022暂不作为发布门槛，不承诺兼容。新VSIX限制为[18.0,19.0)，CI以VS2026为目标。
