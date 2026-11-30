@@ -1,10 +1,10 @@
-# ModernSVN 0.15.2
+# ModernSVN 0.16.0
 
-**0.15.2修复深色主题下“操作”菜单白底白字的问题，工具栏与行右键菜单统一主题；91项SVN、16项WPF检查通过。仍为VS2026预发布。**
+**0.16.0在本地目录下方显示工作副本对应的SVN地址，支持选中复制；95项SVN和18项WPF检查通过。仍为VS2026预发布。**
 
 面向 Visual Studio 2026（18.x）的 AnkhSVN 风格 SVN 插件，当前为预发布。
 
-[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.15.2)。仓库目前私有，下载需要访问权限。
+[下载 VSIX、校验值及测试结果](https://github.com/haoq3334/ModernSVN/releases/tag/v0.16.0)。仓库目前私有，下载需要访问权限。
 
 已实现 Pending Changes、工作副本检测、Commit、Update、Add/Delete、Revert、Diff、手工冲突解决、会话认证、操作日志、右键入口、自动刷新及可选 SCC 状态图标。独立实现，未复制 AnkhSVN 代码或资源；上游分析见 findings.md。
 

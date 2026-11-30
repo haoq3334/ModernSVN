@@ -1,0 +1,19 @@
+PASS: Compiled WPF control constructs and completes layout
+PASS: Refresh command resolves and required controls exist
+PASS: Row creation materializes its independent context menu
+PASS: Status paths render relative to the working copy root
+PASS: Property conflicts remain visible with detailed columns collapsed
+PASS: 280px-high layout leaves at least 140px for status rows
+PASS: Commit editor expands and collapses without losing the draft
+PASS: Unloading preserves active operations and cancels status reads
+PASS: Explicit shutdown cancels active operations
+PASS: 10000 status records virtualize to 25 realized rows
+PASS: Short expanded pane retains rows with a reachable scrolling fallback
+PASS: Scrolling layout preserves path and status column widths
+PASS: Toolbar and per-row menus share the theme template
+PASS: Dark theme pairs popup and entry foreground/background, including disabled text
+PASS: Light theme pairs popup and entry foreground/background, including disabled text
+PASS: Checkable menu entries retain their visible check mark
+PASS: SVN URL field is read-only and enabled
+PASS: SVN URL can be selected in full for copying
+Window smoke: 18 checks passed; no IDE installation or visual acceptance implied.

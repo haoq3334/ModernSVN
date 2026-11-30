@@ -28,6 +28,7 @@ namespace ModernSvn.Core
 
     public sealed class WorkingCopy
     {
+        public string Url { get; set; }
         public string Root { get; set; }
         public IReadOnlyList<StatusEntry> Entries { get; set; }
     }
@@ -79,8 +80,11 @@ namespace ModernSvn.Core
             var root = (string)info.Descendants("wcroot-abspath").FirstOrDefault();
             if (string.IsNullOrWhiteSpace(root)) throw new InvalidOperationException("该路径不属于 SVN 工作副本。");
             root = System.IO.Path.GetFullPath(root.Replace('/', System.IO.Path.DirectorySeparatorChar));
+            if (!string.Equals(FullPath(candidate), FullPath(root), StringComparison.OrdinalIgnoreCase))
+                info = ParseXml(await RunAsync("info", root, cancellationToken).ConfigureAwait(false));
+            var url = (string)info.Root.Element("entry")?.Element("url");
             var status = await RunAsync("status", root, cancellationToken).ConfigureAwait(false);
-            return new WorkingCopy { Root = root, Entries = ParseStatus(status) };
+            return new WorkingCopy { Root = root, Url = url ?? "", Entries = ParseStatus(status) };
         }
 
         private static XDocument ParseXml(string xml)

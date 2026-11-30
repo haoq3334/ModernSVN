@@ -114,7 +114,7 @@
         </MultiDataTrigger.Conditions><Setter Property="MinHeight" Value="360"/></MultiDataTrigger>
       </Style.Triggers>
     </Style></Grid.Style>
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="0,0,0,4" LastChildFill="True">
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
         <Button x:Name="CommitButton" Content="提交(_C)…" Click="Commit_Click" IsEnabled="False" ToolTip="提交勾选项（Alt+C），先预览范围再确认。"/>
@@ -138,11 +138,15 @@
       </StackPanel>
       <TextBox x:Name="PathInput" MinWidth="40" Height="24" VerticalContentAlignment="Center" Margin="8,0,0,0" AutomationProperties.Name="工作副本或解决方案目录" ToolTip="{Binding Text, ElementName=RootLabel}"/>
     </DockPanel>
-    <Expander x:Name="CommitExpander" Grid.Row="1" Header="提交说明" IsExpanded="False" Margin="0,0,0,4">
+    <DockPanel Grid.Row="1" Margin="0,0,0,4" LastChildFill="True">
+      <TextBlock DockPanel.Dock="Left" Text="SVN 地址：" VerticalAlignment="Center" Margin="2,0,4,0"/>
+      <TextBox x:Name="RepositoryUrl" IsReadOnly="True" Height="22" BorderThickness="0" VerticalContentAlignment="Center" AutomationProperties.Name="工作副本对应的 SVN 地址" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+    </DockPanel>
+    <Expander x:Name="CommitExpander" Grid.Row="2" Header="提交说明" IsExpanded="False" Margin="0,0,0,4">
       <TextBox x:Name="CommitMessage" AcceptsReturn="True" Height="48" Margin="0,4,0,2" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" AutomationProperties.Name="提交说明" ToolTip="先保存编辑器文件，提交前会显示实际范围。"/>
     </Expander>
     <TextBlock x:Name="RootLabel" Visibility="Collapsed" Text="输入工作副本内的目录后刷新。"/>
-    <DataGrid x:Name="StatusGrid" Grid.Row="2" LoadingRow="StatusGrid_LoadingRow" AutoGenerateColumns="False" CanUserAddRows="False" CanUserResizeRows="False" RowHeaderWidth="0" RowHeight="24" ColumnHeaderHeight="26" SelectionUnit="FullRow" EnableRowVirtualization="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="SVN 本地状态列表">
+    <DataGrid x:Name="StatusGrid" Grid.Row="3" LoadingRow="StatusGrid_LoadingRow" AutoGenerateColumns="False" CanUserAddRows="False" CanUserResizeRows="False" RowHeaderWidth="0" RowHeight="24" ColumnHeaderHeight="26" SelectionUnit="FullRow" EnableRowVirtualization="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="SVN 本地状态列表">
       <DataGrid.RowStyle><Style TargetType="DataGridRow"><Setter Property="ToolTip" Value="{Binding Path}"/><EventSetter Event="ContextMenuOpening" Handler="Row_ContextMenuOpening"/></Style></DataGrid.RowStyle>
       <DataGrid.Columns>
         <DataGridTemplateColumn Header="选择" Width="38"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding Path, StringFormat=选择操作目标：{0}}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
@@ -158,7 +162,7 @@
         <DataGridCheckBoxColumn Header="切换" Binding="{Binding Switched}" Visibility="Collapsed" IsReadOnly="True"/>
       </DataGrid.Columns>
     </DataGrid>
-    <Expander x:Name="ResultExpander" Grid.Row="3" Margin="0,4,0,0" IsExpanded="False">
+    <Expander x:Name="ResultExpander" Grid.Row="4" Margin="0,4,0,0" IsExpanded="False">
       <Expander.Header><TextBlock Text="{Binding Text, ElementName=Message, Converter={StaticResource FirstLine}}" TextTrimming="CharacterEllipsis"/></Expander.Header>
       <TextBox x:Name="Message" Margin="0,4,0,0" TextWrapping="Wrap" IsReadOnly="True" MaxHeight="100" VerticalScrollBarVisibility="Auto" Text="刷新后显示本地修改；右键操作单项，勾选用于批量操作。" AutomationProperties.Name="操作结果"/>
     </Expander>

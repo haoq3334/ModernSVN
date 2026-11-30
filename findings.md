@@ -99,3 +99,6 @@ Unloaded 无条件 Cancel，以及 SetContext 在操作保护前 Cancel，可能
 
 ## 0.15.2 菜单主题回归
 用户2026-11-30截图显示深色VS的操作菜单白底白字。实际代码仅给Menu设置ToolWindowText前景，弹出层仍使用默认WPF模板。改用共享的平面ContextMenu/MenuItem模板成对绑定VS背景与文字，工具栏操作改为按钮打开同一菜单样式；行右键复用，显式禁用透明度、悬停与勾选标记。
+
+## 0.16.0 SVN地址
+用户要求显示SVN地址。本地路径保持可编辑，新增工作副本根URL只读行。ReadAsync原来只取wcroot-abspath且可能从子文件info起步，现按需要补读根info取url，避免显示子文件URL或repository/root。失败/切换清空地址；读取URL无需远程请求。

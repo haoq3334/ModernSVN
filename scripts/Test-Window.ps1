@@ -31,9 +31,14 @@ try {
     if ($control.InputBindings.Count -ne 1 -or $control.InputBindings[0].Command -ne [Windows.Input.NavigationCommands]::Refresh) {
         throw 'Refresh shortcut did not resolve to the WPF navigation command'
     }
-    foreach ($name in @('StatusGrid','CommitButton','RefreshButton','CommitMessage','Message')) {
+    foreach ($name in @('StatusGrid','CommitButton','RefreshButton','CommitMessage','Message','RepositoryUrl')) {
         if (!$control.FindName($name)) { throw "Missing window element: $name" }
     }
+    $urlInput = $control.FindName('RepositoryUrl')
+    if (!$urlInput.IsReadOnly -or !$urlInput.IsEnabled) { throw 'SVN URL must be read-only but selectable' }
+    $urlInput.Text = 'https://svn.example.invalid/repository/branches/feature%20中文/path'
+    $urlInput.SelectAll()
+    if ($urlInput.SelectedText -ne $urlInput.Text) { throw 'SVN URL cannot be selected for copying' }
     $core = [Reflection.Assembly]::LoadFrom((Join-Path (Split-Path $AssemblyPath -Parent) 'ModernSvn.Core.dll'))
     $entry = [Activator]::CreateInstance($core.GetType('ModernSvn.Core.StatusEntry', $true))
     $entry.Path = 'C:\ModernSVN-smoke-fixture\sample.txt'; $entry.Item = 'modified'; $entry.Properties = 'none'
@@ -144,7 +149,9 @@ try {
     Write-Output 'PASS: Dark theme pairs popup and entry foreground/background, including disabled text'
     Write-Output 'PASS: Light theme pairs popup and entry foreground/background, including disabled text'
     Write-Output 'PASS: Checkable menu entries retain their visible check mark'
-    Write-Output 'Window smoke: 16 checks passed; no IDE installation or visual acceptance implied.'
+    Write-Output 'PASS: SVN URL field is read-only and enabled'
+    Write-Output 'PASS: SVN URL can be selected in full for copying'
+    Write-Output 'Window smoke: 18 checks passed; no IDE installation or visual acceptance implied.'
 }
 catch { Write-Output $_.Exception.ToString(); exit 1 }
 finally {

@@ -53,7 +53,7 @@ namespace ModernSvn.Vsix
         }
         private async void AutoRefresh_Tick(object sender, EventArgs e)
         {
-            if (disposed || !IsVisible || !IsKeyboardFocusWithin || committing || refresh != null || currentCopy == null || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin || rowMenuOpen) return;
+            if (disposed || !IsVisible || !IsKeyboardFocusWithin || committing || refresh != null || currentCopy == null || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin || RepositoryUrl.IsKeyboardFocusWithin || rowMenuOpen) return;
             var task = LoadPathAsync(currentCopy.Root, true);
             quietRefreshTask = task;
             try { await task; }
@@ -128,7 +128,7 @@ namespace ModernSvn.Vsix
             if (committing) { pendingContext = path ?? ""; return; }
             Cancel();
             currentCopy = null;
-            if (string.IsNullOrWhiteSpace(path)) { PathInput.Clear(); StatusGrid.ItemsSource = null; RootLabel.Text = "未打开解决方案；可手动输入目录。"; ActionsPanel.IsEnabled = false; CommitButton.IsEnabled = false; return; }
+            if (string.IsNullOrWhiteSpace(path)) { PathInput.Clear(); RepositoryUrl.Clear(); StatusGrid.ItemsSource = null; RootLabel.Text = "未打开解决方案；可手动输入目录。"; ActionsPanel.IsEnabled = false; CommitButton.IsEnabled = false; return; }
             await LoadPathAsync(path);
         }
         public void Shutdown()

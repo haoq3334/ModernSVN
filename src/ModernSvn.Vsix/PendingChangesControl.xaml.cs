@@ -204,7 +204,7 @@ namespace ModernSvn.Vsix
                 PathInput.Text = path;
                 RefreshButton.IsEnabled = false; PathInput.IsEnabled = false; CancelButton.IsEnabled = true;
                 CommitButton.IsEnabled = false; currentCopy = null; ActionsPanel.IsEnabled = false;
-                StatusGrid.ItemsSource = null; RootLabel.Tag = null;
+                StatusGrid.ItemsSource = null; RootLabel.Tag = null; RepositoryUrl.Clear();
                 RootLabel.Text = "正在检测工作副本…"; Message.Text = "读取中…";
             }
             var previousMessage = Message.Text;
@@ -212,7 +212,7 @@ namespace ModernSvn.Vsix
             {
                 if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("请输入工作副本内的本地目录。");
                 var copy = await client.ReadAsync(path, request.Token);
-                if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
+                if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin || RepositoryUrl.IsKeyboardFocusWithin))) return;
                 if (ModernSvnPackage.SourceControl?.Active == true)
                 {
                     try
@@ -228,8 +228,9 @@ namespace ModernSvn.Vsix
                         if (refresh == request) ModernSvnPackage.SourceControl.Publish(null);
                     }
                 }
-                if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin))) return;
+                if (refresh != request || (quiet && (rowMenuOpen || !IsVisible || !IsKeyboardFocusWithin || SelectedPaths().Length > 0 || CommitMessage.IsKeyboardFocusWithin || RepositoryUrl.IsKeyboardFocusWithin))) return;
                 RootLabel.Tag = copy.Root;
+                RepositoryUrl.Text = copy.Url ?? "";
                 if (string.Equals(previousRoot, copy.Root, StringComparison.OrdinalIgnoreCase))
                     foreach (var entry in copy.Entries) entry.IsSelected = checkedPaths.Contains(entry.Path);
                 StatusGrid.ItemsSource = copy.Entries;
@@ -241,8 +242,8 @@ namespace ModernSvn.Vsix
                 if (conflicts > 0) Message.Text += " 存在 " + conflicts + " 项冲突，需要处理后再提交/更新。";
                 if (quiet) Message.Text = previousMessage;
             }
-            catch (OperationCanceledException) { if (refresh == request && !quiet) { StatusGrid.ItemsSource = null; RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
-            catch (Exception ex) { if (refresh == request) { StatusGrid.ItemsSource = null; currentCopy = null; RootLabel.Tag = null; RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; CommitButton.IsEnabled = false; ActionsPanel.IsEnabled = false; } }
+            catch (OperationCanceledException) { if (refresh == request && !quiet) { StatusGrid.ItemsSource = null; RepositoryUrl.Clear(); RootLabel.Text = "读取已取消"; Message.Text = "已取消，列表已清空。"; } }
+            catch (Exception ex) { if (refresh == request) { StatusGrid.ItemsSource = null; currentCopy = null; RootLabel.Tag = null; RepositoryUrl.Clear(); RootLabel.Text = "未能读取状态"; Message.Text = ex.Message; CommitButton.IsEnabled = false; ActionsPanel.IsEnabled = false; } }
             finally
             {
                 if (refresh == request)
