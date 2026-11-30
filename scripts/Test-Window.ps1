@@ -82,6 +82,34 @@ try {
     $control.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{}) | Out-Null
     $control.UpdateLayout()
     if ($grid.Columns[1].ActualWidth -lt 600 -or $grid.Columns[2].ActualWidth -lt 170) { throw ("Scrolling layout squeezed columns: path={0}, status={1}, viewport={2}, body={3}" -f $grid.Columns[1].ActualWidth,$grid.Columns[2].ActualWidth,$viewport.ViewportWidth,$control.FindName('LayoutBody').ActualWidth) }
+    $actions = $control.FindName('ActionsMenu')
+    $rowMenu = $row.ContextMenu
+    $sharedStyle = $control.Resources['ModernSvnContextMenu']
+    if (!$actions -or $actions.Style -ne $sharedStyle -or $rowMenu.Style -ne $sharedStyle) { throw 'Toolbar and row menus do not share the theme template' }
+    $backgroundKey = [Microsoft.VisualStudio.Shell.VsBrushes]::ToolWindowBackgroundKey
+    $foregroundKey = [Microsoft.VisualStudio.Shell.VsBrushes]::ToolWindowTextKey
+    foreach ($palette in @(@('#252526','#F1F1F1'), @('#FFFFFF','#1E1E1E'))) {
+        foreach ($menu in @($actions, $rowMenu)) {
+            $background = [Windows.Media.BrushConverter]::new().ConvertFromString($palette[0])
+            $foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($palette[1])
+            $menu.Resources[$backgroundKey] = $background; $menu.Resources[$foregroundKey] = $foreground
+            $menu.ApplyTemplate() | Out-Null
+            $frame = $menu.Template.FindName('MenuFrame', $menu)
+            if (!$frame -or $frame.Background.Color -ne $background.Color -or $menu.Foreground.Color -ne $foreground.Color) { throw 'Popup background and foreground are not paired theme resources' }
+            $probe = [Windows.Controls.MenuItem]::new()
+            $probe.Header = 'Theme contrast probe'; $probe.Style = $menu.ItemContainerStyle
+            $probe.Resources[$backgroundKey] = $background; $probe.Resources[$foregroundKey] = $foreground
+            $probe.ApplyTemplate() | Out-Null
+            $chrome = $probe.Template.FindName('MenuItemChrome', $probe)
+            $header = $probe.Template.FindName('MenuHeader', $probe)
+            if (!$chrome -or $chrome.Background.Color -ne $background.Color -or $probe.Foreground.Color -ne $foreground.Color) { throw 'Menu entry lost themed text/background pairing' }
+            $probe.IsEnabled = $false
+            if ($header.Opacity -lt 0.5 -or $probe.Foreground.Color -ne $foreground.Color) { throw 'Disabled entry text is not readable in this palette' }
+            $probe.IsCheckable = $true; $probe.IsChecked = $true
+            if ($probe.Template.FindName('CheckMark', $probe).Visibility -ne [Windows.Visibility]::Visible) { throw 'Checkable menu entry lost its check mark' }
+        }
+    }
+    if (!$control.FindName('DetailsMenu').IsCheckable) { throw 'Details option no longer exposes a checkable menu item' }
     # Exercise the real Unloaded event with live cancellation sources: hiding must
     # cancel a status read, but must not implicitly cancel a confirmed operation.
     $flags = [Reflection.BindingFlags]'Instance,NonPublic'
@@ -112,7 +140,11 @@ try {
     Write-Output "PASS: 10000 status records virtualize to $realized realized rows"
     Write-Output 'PASS: Short expanded pane retains rows with a reachable scrolling fallback'
     Write-Output 'PASS: Scrolling layout preserves path and status column widths'
-    Write-Output 'Window smoke: 12 checks passed; no IDE installation or visual acceptance implied.'
+    Write-Output 'PASS: Toolbar and per-row menus share the theme template'
+    Write-Output 'PASS: Dark theme pairs popup and entry foreground/background, including disabled text'
+    Write-Output 'PASS: Light theme pairs popup and entry foreground/background, including disabled text'
+    Write-Output 'PASS: Checkable menu entries retain their visible check mark'
+    Write-Output 'Window smoke: 16 checks passed; no IDE installation or visual acceptance implied.'
 }
 catch { Write-Output $_.Exception.ToString(); exit 1 }
 finally {

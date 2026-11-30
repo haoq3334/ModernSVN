@@ -10,17 +10,30 @@ namespace ModernSvn.Vsix
     {
         private bool rowMenuOpen;
 
+        private void ActionsMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (committing || (refresh != null && !quietRead)) return;
+            rowMenuOpen = true;
+            if (quietRead) Cancel();
+            ActionsMenu.PlacementTarget = ActionsMenuButton;
+            ActionsMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            ActionsMenu.IsOpen = true;
+        }
+
+        private void ActionsMenu_Closed(object sender, RoutedEventArgs e) => rowMenuOpen = false;
+
+
         private void StatusGrid_LoadingRow(object sender, DataGridRowEventArgs e)
         {
             // Each recycled row receives its own menu and explicit placement target.
-            var context = new ContextMenu();
+            var context = new ContextMenu { Style = (Style)FindResource("ModernSvnContextMenu") };
             context.Closed += (s, args) => rowMenuOpen = false;
             Action<string, string> add = (header, tag) =>
             {
                 var item = new MenuItem { Header = header, Tag = tag };
                 item.Click += RowAction_Click; context.Items.Add(item);
             };
-            add("查看此项差异", "diff"); context.Items.Add(new Separator());
+            add("查看此项差异", "diff"); context.Items.Add(new Separator { Style = (Style)FindResource("ModernSvnMenuSeparator") });
             add("添加此项到版本管理…", "add");
             add("标记此项删除（保留本地）…", "delete");
             add("撤销此项修改（先备份）…", "revert");

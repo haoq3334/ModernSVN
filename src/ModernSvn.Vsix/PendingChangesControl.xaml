@@ -67,6 +67,39 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="ModernSvnMenuItem" TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+      <Setter Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"/>
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+        <Border x:Name="MenuItemChrome" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Path x:Name="CheckMark" Visibility="Collapsed" Width="10" Height="8" VerticalAlignment="Center" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" Data="M0,4 L3,7 L9,0"/>
+            <ContentPresenter x:Name="MenuHeader" Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+          </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+          <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsHighlighted" Value="True"/><Condition Property="IsEnabled" Value="True"/></MultiTrigger.Conditions>
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+          </MultiTrigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="MenuHeader" Property="Opacity" Value="0.6"/><Setter TargetName="CheckMark" Property="Opacity" Value="0.6"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="ModernSvnMenuSeparator" TargetType="Separator">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="8,3" Background="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}" Opacity="0.3"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="ModernSvnContextMenu" TargetType="ContextMenu">
+      <Setter Property="Foreground" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+      <Setter Property="Background" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowBackgroundKey}}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}"/>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource ModernSvnMenuItem}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+        <Border x:Name="MenuFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="2"><ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
   </UserControl.Resources>
   <ScrollViewer x:Name="LayoutViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" CanContentScroll="False">
   <Grid x:Name="LayoutBody" Margin="6,4" MinWidth="460" Width="{Binding ViewportWidth, ElementName=LayoutViewport, Converter={StaticResource ViewportWidth}}" Height="{Binding ViewportHeight, ElementName=LayoutViewport, Converter={StaticResource ViewportHeight}}">
@@ -90,16 +123,16 @@
         <StackPanel x:Name="ActionsPanel" Orientation="Horizontal" IsEnabled="False">
           <Button Click="Update_Click" ToolTip="更新整个工作副本…" AutomationProperties.Name="更新工作副本"><Path Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Data="M7,1 L7,11 M3,7 L7,11 L11,7 M2,14 L12,14"/></Button>
           <Button Click="Diff_Click" ToolTip="查看勾选项或当前行差异" AutomationProperties.Name="查看差异"><Path Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.3" Data="M1,1 L6,1 L6,14 L1,14 Z M9,1 L14,1 L14,14 L9,14 Z M3,5 L4,5 M11,9 L12,9"/></Button>
-          <Menu IsMainMenu="False" Background="Transparent" Foreground="{DynamicResource {x:Static vs:VsBrushes.ToolWindowTextKey}}" VerticalAlignment="Center">
-            <MenuItem Header="操作">
+          <Button x:Name="ActionsMenuButton" Content="操作" Click="ActionsMenu_Click" ToolTip="操作勾选项及显示选项" AutomationProperties.Name="操作菜单"><Button.ContextMenu>
+            <ContextMenu x:Name="ActionsMenu" Style="{StaticResource ModernSvnContextMenu}" Closed="ActionsMenu_Closed">
               <MenuItem Header="添加勾选项…" Click="Add_Click"/>
               <MenuItem Header="标记勾选项删除（保留本地）…" Click="Delete_Click"/>
               <MenuItem Header="撤销勾选项修改（先备份）…" Click="Revert_Click"/>
               <MenuItem Header="标记勾选项已解决…" Click="Resolve_Click"/>
-              <Separator/><MenuItem Header="启用 SVN 状态图标…" Click="EnableProvider_Click"/>
+              <Separator Style="{StaticResource ModernSvnMenuSeparator}"/><MenuItem Header="启用 SVN 状态图标…" Click="EnableProvider_Click"/>
               <MenuItem x:Name="DetailsMenu" Header="显示详细列" IsCheckable="True" Click="Details_Click"/>
-            </MenuItem>
-          </Menu>
+            </ContextMenu>
+          </Button.ContextMenu></Button>
         </StackPanel>
         <Button Click="Settings_Click" ToolTip="设置与会话认证…" AutomationProperties.Name="设置与会话认证"><Path Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Data="M2,4 L14,4 M2,11 L14,11 M5,1 L5,7 M11,8 L11,14"/></Button>
       </StackPanel>
